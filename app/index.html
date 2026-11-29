@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mimi Dessine — Atelier de dessin pour enfants</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="entete" role="banner">
+    <h1 class="titre">🎨 Mimi Dessine</h1>
+    <p class="sous-titre">Ton atelier de dessins tout mignon !</p>
+  </header>
+
+  <main class="atelier" role="main">
+    <!-- Zone de dessin -->
+    <section class="zone-canvas" aria-label="Zone de dessin">
+      <div class="cadre-canvas">
+        <canvas id="canvas-guide" class="canvas-guide" aria-hidden="true"></canvas>
+        <canvas id="canvas-dessin" class="canvas-dessin" aria-label="Tableau de dessin"></canvas>
+        <div id="bandeau-complete" class="bandeau-complete" role="status" aria-live="polite" hidden>
+          🌟 Bravo ! Tu as tout dessiné ! 🌟
+        </div>
+      </div>
+    </section>
+
+    <!-- Boîte à outils -->
+    <section class="outils" aria-label="Boîte à outils">
+      <!-- Palette de couleurs -->
+      <div class="palette" role="group" aria-label="Choisis ta couleur">
+        <h2 class="titre-section">🌈 Couleurs</h2>
+        <div class="palettes-boutons" id="palette-couleurs"></div>
+      </div>
+
+      <!-- Taille du pinceau -->
+      <div class="tailles" role="group" aria-label="Choisis la taille du pinceau">
+        <h2 class="titre-section">✏️ Taille</h2>
+        <button type="button" class="btn-taille" id="taille-fin" data-taille="6" aria-label="Pinceau fin" title="Pinceau fin">
+          <span class="pastille pastille-fin" aria-hidden="true"></span>Fin
+        </button>
+        <button type="button" class="btn-taille" id="taille-moyen" data-taille="14" aria-label="Pinceau moyen" title="Pinceau moyen">
+          <span class="pastille pastille-moyen" aria-hidden="true"></span>Moyen
+        </button>
+        <button type="button" class="btn-taille" id="taille-epais" data-taille="28" aria-label="Pinceau épais" title="Pinceau épais">
+          <span class="pastille pastille-epais" aria-hidden="true"></span>Épais
+        </button>
+      </div>
+
+      <!-- Actions -->
+      <div class="actions" role="group" aria-label="Actions">
+        <h2 class="titre-section">⚡ Actions</h2>
+        <button type="button" class="btn-action btn-gomme" id="btn-gomme" aria-pressed="false" aria-label="Activer la gomme">
+          🧽 Gomme
+        </button>
+        <button type="button" class="btn-action btn-effacer" id="btn-effacer" aria-label="Effacer tout le dessin">
+          🗑️ Effacer tout
+        </button>
+      </div>
+
+      <!-- Exercices guidés -->
+      <div class="exercices" role="group" aria-label="Exercices guidés">
+        <h2 class="titre-section">🖍️ À imiter !</h2>
+        <button type="button" class="btn-exercice" data-forme="cercle" aria-label="Exercice guidé : cercle">
+          ⭕ Cercle
+        </button>
+        <button type="button" class="btn-exercice" data-forme="carré" aria-label="Exercice guidé : carré">
+          ⬜ Carré
+        </button>
+        <button type="button" class="btn-exercice" data-forme="étoile" aria-label="Exercice guidé : étoile">
+          ⭐ Étoile
+        </button>
+        <button type="button" class="btn-exercice" data-forme="maison" aria-label="Exercice guidé : maison">
+          🏠 Maison
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pied" role="contentinfo">
+    <p>Fait avec 💛 pour les petits artistes de 7 ans et plus !</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

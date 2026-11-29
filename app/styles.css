@@ -1,0 +1,396 @@
+/* =========================================================
+   Mimi Dessine — Feuille de style
+   Design ludique pour enfants +7 : pastel, gros boutons,
+   polices arrondies, animations simples.
+   ========================================================= */
+
+/* ---------- Variables CSS (couleurs vives et pastel) ---------- */
+:root {
+  /* Fond pastel */
+  --fond-page: #fdf6ff;
+  --fond-cadre: #fff8e7;
+  --blanc: #ffffff;
+
+  /* Couleurs vives de la palette (12) */
+  --couleur-1: #ff4d6d; /* rose vif   */
+  --couleur-2: #ff9e00; /* orange     */
+  --couleur-3: #ffd60a; /* jaune      */
+  --couleur-4: #8ac926; /* vert lime  */
+  --couleur-5: #30d5c8; /* turquoise  */
+  --couleur-6: #3a86ff; /* bleu       */
+  --couleur-7: #8338ec; /* violet     */
+  --couleur-8: #ff006e; /* magenta    */
+  --couleur-9: #fb5607; /* vermillion */
+  --couleur-10: #7a5c00; /* brun      */
+  --couleur-11: #22223b; /* noir doux  */
+  --couleur-12: #b5179e; /* fuchsia    */
+
+  /* Couleurs d'interface */
+  --btn-primaire: #3a86ff;
+  --btn-actif: #8338ec;
+  --gomme: #ffd60a;
+  --danger: #ff4d6d;
+  --texte: #22223b;
+  --ombre: rgba(34, 34, 59, 0.15);
+
+  /* Dimensions */
+  --taille-bouton: 56px;        /* boutons >= 48px */
+  --rayon-bouton: 20px;
+  --rayon-cadre: 24px;
+}
+
+/* ---------- Base ---------- */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: "Comic Sans MS", "Chalkboard SE", "Baloo 2", "Trebuchet MS",
+    sans-serif; /* polices arrondies du système, aucune dépendance externe */
+  background: var(--fond-page);
+  color: var(--texte);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- En-tête ---------- */
+.entete {
+  text-align: center;
+  padding: 16px 12px 8px;
+  background: linear-gradient(180deg, #fff0f6 0%, var(--fond-page) 100%);
+}
+
+.titre {
+  font-size: clamp(1.6rem, 5vw, 2.6rem);
+  color: var(--btn-actif);
+  animation: rebond 2.4s ease-in-out infinite;
+}
+
+.sous-titre {
+  font-size: clamp(0.95rem, 3vw, 1.2rem);
+  color: var(--couleur-8);
+}
+
+/* ---------- Mise en page principale ---------- */
+.atelier {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 12px 16px 24px;
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  flex: 1;
+}
+
+/* ---------- Zone de dessin ---------- */
+.zone-canvas {
+  flex: 2 1 560px;
+  min-width: 300px;
+}
+
+.cadre-canvas {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: var(--blanc);
+  border: 6px dashed var(--couleur-6);
+  border-radius: var(--rayon-cadre);
+  overflow: hidden;
+  box-shadow: 0 6px 0 var(--ombre);
+}
+
+.cadre-canvas canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none; /* indispensable pour le tracé tactile */
+}
+
+.canvas-guide {
+  z-index: 1;
+  pointer-events: none; /* le tracé en pointillés ne gêne pas le dessin */
+}
+
+.canvas-dessin {
+  z-index: 2;
+  cursor: crosshair;
+}
+
+/* Bandeau de félicitations */
+.bandeau-complete {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) scale(0.6);
+  background: var(--couleur-3);
+  color: var(--texte);
+  font-size: clamp(1.2rem, 4vw, 2rem);
+  padding: 18px 30px;
+  border-radius: var(--rayon-bouton);
+  box-shadow: 0 8px 0 var(--ombre);
+  opacity: 0;
+  transition: transform 0.4s ease, opacity 0.4s ease;
+  pointer-events: none;
+}
+
+.bandeau-complete.visible {
+  transform: translate(-50%, -50%) scale(1);
+  opacity: 1;
+}
+
+/* ---------- Boîte à outils ---------- */
+.outils {
+  flex: 1 1 320px;
+  min-width: 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.titre-section {
+  font-size: 1.1rem;
+  margin-bottom: 10px;
+  color: var(--couleur-7);
+}
+
+/* ---------- Palette de couleurs ---------- */
+.palettes-boutons {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.btn-couleur {
+  width: var(--taille-bouton);
+  height: var(--taille-bouton);
+  min-width: 48px;
+  min-height: 48px;
+  border-radius: 50%;
+  border: 4px solid var(--blanc);
+  box-shadow: 0 4px 0 var(--ombre);
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.btn-couleur:hover {
+  transform: scale(1.12);
+}
+
+.btn-couleur:active {
+  transform: scale(0.95);
+}
+
+.btn-couleur.selectionne {
+  border-color: var(--texte);
+  transform: scale(1.15);
+  box-shadow: 0 0 0 4px var(--couleur-3);
+}
+
+/* ---------- Boutons de taille ---------- */
+.tailles {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+}
+
+.btn-taille {
+  flex: 1;
+  min-height: 48px;
+  min-width: 48px;
+  height: var(--taille-bouton);
+  border: none;
+  border-radius: var(--rayon-bouton);
+  background: var(--blanc);
+  color: var(--texte);
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: bold;
+  box-shadow: 0 4px 0 var(--ombre);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.btn-taille:hover {
+  transform: translateY(-3px);
+}
+
+.btn-taille.selectionne {
+  background: var(--btn-primaire);
+  color: var(--blanc);
+}
+
+.pastille {
+  display: inline-block;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.pastille-fin {
+  width: 8px;
+  height: 8px;
+}
+
+.pastille-moyen {
+  width: 16px;
+  height: 16px;
+}
+
+.pastille-epais {
+  width: 26px;
+  height: 26px;
+}
+
+/* ---------- Boutons d'action ---------- */
+.actions {
+  display: flex;
+  gap: 10px;
+}
+
+.btn-action {
+  flex: 1;
+  min-height: 48px;
+  min-width: 48px;
+  border: none;
+  border-radius: var(--rayon-bouton);
+  font-family: inherit;
+  font-size: 1.05rem;
+  font-weight: bold;
+  color: var(--texte);
+  box-shadow: 0 4px 0 var(--ombre);
+  cursor: pointer;
+  padding: 10px 12px;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.btn-action:hover {
+  transform: translateY(-3px);
+}
+
+.btn-gomme {
+  background: var(--gomme);
+}
+
+.btn-gomme.active {
+  background: var(--couleur-9);
+  color: var(--blanc);
+  animation: tremble 0.5s ease infinite;
+}
+
+.btn-effacer {
+  background: var(--danger);
+  color: var(--blanc);
+}
+
+/* ---------- Boutons d'exercices ---------- */
+.exercices {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.btn-exercice {
+  min-height: 48px;
+  min-width: 48px;
+  border: none;
+  border-radius: var(--rayon-bouton);
+  background: var(--blanc);
+  color: var(--texte);
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: bold;
+  box-shadow: 0 4px 0 var(--ombre);
+  cursor: pointer;
+  padding: 8px;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.btn-exercice:hover {
+  transform: translateY(-3px);
+}
+
+.btn-exercice.selectionne {
+  background: var(--btn-actif);
+  color: var(--blanc);
+}
+
+/* ---------- Pied de page ---------- */
+.pied {
+  text-align: center;
+  padding: 12px;
+  font-size: 0.95rem;
+  color: var(--couleur-10);
+  background: var(--fond-cadre);
+}
+
+/* ---------- Animations CSS simples ---------- */
+@keyframes rebond {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes tremble {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-3deg);
+  }
+  75% {
+    transform: rotate(3deg);
+  }
+}
+
+/* ---------- Responsive : mobile ---------- */
+@media (max-width: 720px) {
+  .atelier {
+    flex-direction: column;
+    padding: 8px;
+  }
+
+  .zone-canvas {
+    order: 1;
+  }
+
+  .outils {
+    order: 2;
+    width: 100%;
+  }
+
+  .palettes-boutons {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .btn-couleur {
+    width: 100%;
+    aspect-ratio: 1;
+  }
+}
+
+/* ---------- Responsive : très petits écrans ---------- */
+@media (max-width: 420px) {
+  .palettes-boutons {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .exercices {
+    grid-template-columns: 1fr;
+  }
+
+  .tailles {
+    flex-direction: column;
+  }
+}
