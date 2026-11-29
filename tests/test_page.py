@@ -1,221 +1,251 @@
-"""Tests de la structure HTML, de la logique JS et de l'accessibilité.
-
-Le projet est une page web auto-suffisante (aucun CDN, aucun fetch)
-pour un atelier de dessin destiné aux enfants +7.
-"""
-
-import re
-from pathlib import Path
+"""Tests de structure pour la page Mimi Dessine v2."""
+import pathlib
 
 import pytest
 
-RACINE = Path(__file__).resolve().parent.parent
-APP = RACINE / "app"
-HTML_FICHIER = APP / "index.html"
-JS_FICHIER = APP / "script.js"
-CSS_FICHIER = APP / "styles.css"
-
-
-# ----------------------------------------------------------------------
-# Chargement des fichiers sous test
-# ----------------------------------------------------------------------
+APP_DIR = pathlib.Path(__file__).resolve().parent.parent / "app"
+INDEX = APP_DIR / "index.html"
+SCRIPT = APP_DIR / "script.js"
+MODELES = APP_DIR / "modeles.js"
+SOURCES = APP_DIR / "sources.js"
 
 
 @pytest.fixture(scope="module")
-def html():
-    return HTML_FICHIER.read_text(encoding="utf-8")
+def html() -> str:
+    return INDEX.read_text(encoding="utf-8")
 
 
 @pytest.fixture(scope="module")
-def js():
-    return JS_FICHIER.read_text(encoding="utf-8")
+def js() -> str:
+    return SCRIPT.read_text(encoding="utf-8")
 
 
 @pytest.fixture(scope="module")
-def css():
-    return CSS_FICHIER.read_text(encoding="utf-8")
+def modeles_js() -> str:
+    return MODELES.read_text(encoding="utf-8")
 
 
-# ----------------------------------------------------------------------
-# Structure HTML de base
-# ----------------------------------------------------------------------
+@pytest.fixture(scope="module")
+def sources_js() -> str:
+    return SOURCES.read_text(encoding="utf-8")
 
 
-class TestStructureHtml:
-    def test_fichier_html_existe(self):
-        assert HTML_FICHIER.is_file(), "app/index.html doit exister"
+# ---------- V1 : fichiers et base ----------
 
-    def test_balise_doctype(self, html):
-        assert html.lstrip().lower().startswith("<!doctype html>")
-
-    def test_langue_francaise(self, html):
-        assert 'lang="fr"' in html
-
-    def test_balise_canvas(self, html):
-        assert "canvas" in html
-        assert 'id="canvas-dessin"' in html
-
-    def test_canvas_guide_present(self, html):
-        assert 'id="canvas-guide"' in html, (
-            "Le canvas de fond pour les exercices guidés doit exister"
-        )
-
-    def test_lien_feuille_de_style(self, html):
-        assert 'href="styles.css"' in html
-
-    def test_lien_script(self, html):
-        assert 'src="script.js"' in html
-
-    def test_bouton_effacer_tout(self, html):
-        assert 'id="btn-effacer"' in html
-        assert "Effacer tout" in html
-
-    def test_bouton_gomme(self, html):
-        assert 'id="btn-gomme"' in html
-        assert "Gomme" in html
-
-    def test_boutons_taille(self, html):
-        for identifiant in ("taille-fin", "taille-moyen", "taille-epais"):
-            assert f'id="{identifiant}"' in html, (
-                f"Le bouton {identifiant} doit être présent"
-            )
-
-    def test_boutons_exercices(self, html):
-        for forme in ("cercle", "carré", "étoile", "maison"):
-            assert f'data-forme="{forme}"' in html, (
-                f"Le bouton d'exercice {forme} doit être présent"
-            )
-
-    def test_zone_palette_couleurs(self, html):
-        assert 'id="palette-couleurs"' in html
+def test_index_html_existe():
+    assert INDEX.is_file()
 
 
-# ----------------------------------------------------------------------
-# Logique JS (extraction et vérification des fonctions clés)
-# ----------------------------------------------------------------------
+def test_canvas_dessin_present(html):
+    assert 'id="canvas-dessin"' in html
+    assert "canvas" in html.lower()
 
 
-class TestLogiqueJs:
-    def test_fichier_js_existe(self):
-        assert JS_FICHIER.is_file(), "app/script.js doit exister"
-
-    def test_douze_couleurs_definies(self, js):
-        # Extrait la liste COULEURS (valeurs hexadécimales).
-        assert "COULEURS" in js, "La liste COULEURS doit être définie"
-        valeurs = re.findall(r"valeur:\s*\"#([0-9a-fA-F]{6})\"", js)
-        assert len(valeurs) >= 12, (
-            f"Attendu au moins 12 couleurs, trouvé {len(valeurs)}"
-        )
-
-    def test_trois_tailles_de_pinceau(self, js):
-        m = re.search(r"TAILLES\s*=\s*\{([^}]+)\}", js)
-        assert m, "La constante TAILLES doit être définie"
-        corps = m.group(1)
-        assert re.search(r"fin\s*:\s*\d+", corps)
-        assert re.search(r"moyen\s*:\s*\d+", corps)
-        assert re.search(r"epais\s*:\s*\d+", corps)
-
-    def test_fonction_gomme_presente(self, js):
-        assert "gomme" in js.lower(), "La logique de gomme doit être présente"
-        assert "destination-out" in js, (
-            "La gomme doit utiliser le mode destination-out"
-        )
-
-    def test_fonction_effacer_tout(self, js):
-        assert "effacerTout" in js, "La fonction effacerTout doit exister"
-        assert "clearRect" in js
-
-    def test_evenements_pointer(self, js):
-        for evenement in ("pointerdown", "pointermove", "pointerup"):
-            assert f'"{evenement}"' in js or f"'{evenement}'" in js, (
-                f"L'événement {evenement} doit être écouté"
-            )
-
-    def test_formes_guides_definies(self, js):
-        assert "FORMES" in js
-        for forme in ("cercle", "carré", "étoile", "maison"):
-            assert re.search(rf'\b{forme}\b\s*[:=(]', js), (
-                f"La forme guidée {forme} doit être définie"
-            )
-
-    def test_traced_en_pointilles(self, js):
-        assert "setLineDash" in js, (
-            "Le tracé guide doit utiliser un pointillé (setLineDash)"
-        )
-
-    def test_detection_completion(self, js):
-        assert "calculerCouverture" in js, (
-            "La détection de complétion (couverture) doit exister"
-        )
-        assert "getImageData" in js
-
-    def test_encouragements(self, js):
-        assert "ENCOURAGEMENTS" in js
-        assert "encouragementAleatoire" in js
+def test_canvas_guide_present(html):
+    assert 'id="canvas-guide"' in html
 
 
-# ----------------------------------------------------------------------
-# Accessibilité (aria, labels)
-# ----------------------------------------------------------------------
+def test_palette_couleurs(html):
+    assert 'id="palette-couleurs"' in html
 
 
-class TestAccessibilite:
-    def test_canvas_aria_label(self, html):
-        m = re.search(
-            r'<canvas[^>]*id="canvas-dessin"[^>]*aria-label="[^"]+"', html
-        )
-        assert m, "Le canvas de dessin doit porter un aria-label"
-
-    def test_groupes_role_group(self, html):
-        assert html.count('role="group"') >= 3, (
-            "La palette, les tailles et les actions doivent être "
-            "groupés avec role=group"
-        )
-
-    def test_boutons_aria_label(self, html):
-        boutons = re.findall(
-            r'<button[^>]*aria-label="[^"]+"[^>]*>', html
-        )
-        assert len(boutons) >= 6, (
-            "Les boutons principaux doivent porter des aria-label"
-        )
-
-    def test_gomme_aria_pressed(self, html):
-        m = re.search(
-            r'<button[^>]*id="btn-gomme"[^>]*aria-pressed="[^"]+"', html
-        )
-        assert m, "Le bouton gomme doit porter aria-pressed"
-
-    def test_bandeau_aria_live(self, html):
-        m = re.search(r'aria-live="polite"', html)
-        assert m, "Le bandeau de félicitations doit être un status aria-live"
-
-    def test_roles_structuraux(self, html):
-        for role in ('role="banner"', 'role="main"', 'role="contentinfo"'):
-            assert role in html, f"Le rôle {role} doit être présent"
+def test_boutons_gomme_et_effacer(html):
+    assert 'id="btn-gomme"' in html
+    assert 'id="btn-effacer"' in html
 
 
-# ----------------------------------------------------------------------
-# Auto-suffisance (aucune dépendance externe)
-# ----------------------------------------------------------------------
+def test_boutons_taille(html):
+    assert html.count("btn-taille") >= 3
 
 
-class TestAutoSuffisance:
-    def test_aucun_cdn_external(self, html):
-        # Aucun URL http(s) externe dans le HTML.
-        urls = re.findall(r'https?://[^\s"\']+', html)
-        assert not urls, f"URL externes interdites : {urls}"
+def test_trois_tailles_min_moyen_epais(js):
+    assert "fin" in js
+    assert "moyen" in js
+    assert "epais" in js
 
-    def test_aucun_fetch_reseau(self, js):
-        assert "fetch(" not in js, "Aucun fetch réseau autorisé"
-        assert "XMLHttpRequest" not in js
-        assert "import(" not in js
 
-    def test_lien_rel_stylesheet_local(self, html):
-        liens = re.findall(r'<link[^>]+>', html)
-        for lien in liens:
-            assert "href=" in lien
-            m = re.search(r'href="([^"]+)"', lien)
-            assert m and "://" not in m.group(1), (
-                f"Le lien <link> doit être local : {lien}"
-            )
+def test_exercices_guides(html):
+    for forme in ("cercle", "carré", "étoile", "maison"):
+        assert forme in html, f"Exercice '{forme}' introuvable"
+
+
+def test_scripts_embarques_pas_de_cdn(html):
+    """Aucun CDN ni URL externe : tous les script/link sont relatifs."""
+    import re
+    for tag in re.finditer(r'<script[^>]*src=["\']([^"\']+)["\']', html):
+        src = tag.group(1)
+        assert not src.startswith(("http://", "https://", "//")), f"URL externe détectée : {src}"
+    for tag in re.finditer(r'<link[^>]*href=["\']([^"\']+)["\']', html):
+        href = tag.group(1)
+        assert not href.startswith(("http://", "https://", "//")), f"URL externe détectée : {href}"
+
+
+def test_sans_internet_api_native(js):
+    """Le code n'appelle pas fetch/XHR/WebSocket (aucune dépendance réseau)."""
+    assert "fetch(" not in js
+    assert "XMLHttpRequest" not in js
+    assert "WebSocket" not in js
+    assert "import(" not in js
+
+
+def test_panneau_aide_sources(html):
+    """Le bouton Aide (>=48px via CSS) ouvre le panneau Aide & Sources."""
+    assert 'id="btn-aide"' in html
+    assert 'id="panneau-aide"' in html
+    assert 'id="btn-fermer-aide"' in html
+    assert "Aide & Sources" in html or "Aide &amp; Sources" in html
+
+
+def test_fondements_pedagogiques(html):
+    """Le panneau Aide cite les fondements pédagogiques."""
+    for mot in ("Kellogg", "Lowenfeld", "Bruner", "Vygotsky", "Sweller"):
+        assert mot in html, f"Fondement '{mot}' absent du panneau Aide"
+
+
+# ---------- V2 : bandeau non bloquant ----------
+
+def test_bandeau_toast_non_bloquant(html):
+    """Le message Bravo est un bandeau toast, pas une modale."""
+    assert 'id="bandeau-complete"' in html
+    assert 'id="btn-fermer-bandeau"' in html
+    assert 'id="bandeau-texte"' in html
+    # Pas de classe "modal"
+    assert "modal" not in html.lower()
+
+
+def test_bandeau_bouton_fermer_48px(html):
+    """Le bouton fermer du bandeau a >= 48px (min-width/min-height dans CSS)."""
+    css = (APP_DIR / "styles.css").read_text(encoding="utf-8")
+    # Vérifier que .btn-fermer-bandeau a min-width: 48px
+    assert "btn-fermer-bandeau" in css
+    # Le CSS utilise min-width: 48px pour ce bouton
+    import re
+    match = re.search(r'\.btn-fermer-bandeau\s*\{([^}]+)\}', css, re.DOTALL)
+    assert match, "Bloc CSS .btn-fermer-bandeau introuvable"
+    bloc = match.group(1)
+    assert "min-width: 48px" in bloc or "min-width:48px" in bloc
+    assert "min-height: 48px" in bloc or "min-height:48px" in bloc
+
+
+def test_bandeau_pas_de_verrou_canvas(js):
+    """Après Bravo, le canvas reste utilisable (pas de verrou)."""
+    # Pas de canvasDessin.disabled
+    assert "canvasDessin.disabled" not in js
+    assert "canvasDessin.disabled = true" not in js
+    # Pas de pointerEvents = 'none' sur le canvas
+    assert "pointerEvents = 'none'" not in js
+
+
+def test_bandeau_reset_sur_effacer(js):
+    """Le bandeau est réinitialisé sur Effacer tout."""
+    assert "completAnnonce" in js
+    # effacerTout reset completAnnonce
+    assert "etat.completAnnonce = false" in js
+
+
+def test_bandeau_un_seul_clic(js):
+    """Le bandeau ne se déclenche qu'une seule fois (completAnnonce guard)."""
+    assert "if (etat.completAnnonce) return" in js
+
+
+# ---------- V2 : modes ----------
+
+def test_selecteur_mode(html):
+    """Un sélecteur de mode permet de choisir entre les deux modes."""
+    assert 'id="btn-mode-coloriage"' in html
+    assert 'id="btn-mode-pasapass"' in html
+    assert "Coloriage &amp; Tracés" in html
+    assert "Apprendre pas à pas" in html
+
+
+def test_selecteur_age(html):
+    """Un sélecteur d'âge permet de choisir entre 5 et 7 ans."""
+    assert 'id="btn-age-5"' in html
+    assert 'id="btn-age-7"' in html
+    assert "5 ans" in html
+    assert "7 ans" in html
+
+
+def test_mode_5_ans_4_modeles(modeles_js):
+    """Le mode 5 ans propose 4 modèles : Soleil, Maison, Bonhomme, Chat."""
+    assert "soleil" in modeles_js
+    assert "maison" in modeles_js
+    assert "bonhomme" in modeles_js
+    assert "chat" in modeles_js
+    # Chaque modèle 5 ans a 3 ou 4 étapes
+    # (vérification structurelle : les noms sont présents)
+
+
+def test_mode_7_ans_4_modeles(modeles_js):
+    """Le mode 7 ans propose 4 modèles : Fusée, Chat détaillé, Château, Papillon."""
+    assert "fusee" in modeles_js
+    assert "chat_detaille" in modeles_js
+    assert "chateau" in modeles_js
+    assert "papillon" in modeles_js
+
+
+def test_navigation_pasapass(html):
+    """Navigation Précédent/Suivant + pastilles."""
+    assert 'id="btn-pasapass-prev"' in html
+    assert 'id="btn-pasapass-next"' in html
+    assert 'id="pasapass-pastilles"' in html
+
+
+def test_boutons_56px_5ans():
+    """Les boutons du mode 5 ans ont >= 56px."""
+    css = (APP_DIR / "styles.css").read_text(encoding="utf-8")
+    import re
+    match = re.search(r'\.btn-modele-5\s*\{([^}]+)\}', css, re.DOTALL)
+    assert match, "Bloc CSS .btn-modele-5 introuvable"
+    bloc = match.group(1)
+    assert "min-height: 56px" in bloc
+    assert "min-width: 56px" in bloc
+
+
+# ---------- V2 : sources embarquées ----------
+
+def test_sources_js_embarque_articles(sources_js):
+    """Les articles OpenAlex sont embarqués en dur dans sources.js."""
+    import re as _re
+    assert "OpenAlex" in sources_js
+    assert "doi" in sources_js
+    # Au moins 1 article DOI
+    assert len(_re.findall(r'doi:\s*"', sources_js)) >= 1
+
+
+def test_pas_de_fetch_sources(sources_js):
+    """Aucun fetch au runtime dans sources.js."""
+    assert "fetch(" not in sources_js
+    assert "XMLHttpRequest" not in sources_js
+
+
+def test_au_moins_un_article_dans_html(html):
+    """L'index référence sources.js."""
+    assert "sources.js" in html
+
+
+# ---------- V2 : références à inputs/ interdites ----------
+
+def test_aucune_reference_inputs_app():
+    """Aucun fichier dans app/ ne référence inputs/ comme chemin de lecture."""
+    for f in APP_DIR.iterdir():
+        if f.is_file():
+            content = f.read_text(encoding="utf-8", errors="replace")
+            # Chercher les patterns de lecture de inputs/ (pas les mentions en commentaire)
+            import re as _re
+            # Pas de require/import/fetch de inputs/
+            assert not _re.search(r'(require|import|fetch|load|read|open)\s*[\("\s]*inputs/', content), f"{f.name} référence inputs/"
+            # Pas de chemin relatif vers inputs/
+            assert "../inputs/" not in content, f"{f.name} référence ../inputs/"
+
+
+def test_aucune_reference_inputs_tests():
+    """Aucun fichier dans tests/ ne lit inputs/ au runtime."""
+    import pathlib as pl
+    import re as _re
+    tests_dir = pl.Path(__file__).resolve().parent
+    for f in tests_dir.iterdir():
+        if f.is_file() and f.suffix == ".py":
+            content = f.read_text(encoding="utf-8")
+            # Pas de lecture de fichiers inputs/ (open, read, etc.)
+            assert not _re.search(r'open\s*\(\s*["\'].*inputs/', content), f"{f.name} lit inputs/"

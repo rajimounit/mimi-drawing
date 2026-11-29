@@ -1,7 +1,6 @@
 /* =========================================================
-   Mimi Dessine — Logique du canvas et des exercices guidés
-   Aucune dépendance externe : uniquement API natives du
-   navigateur (canvas 2D, Pointer Events).
+   Mimi Dessine v2 — Logique du canvas, exercices, mode pas à pas
+   Aucune dépendance externe : API natives du navigateur.
    ========================================================= */
 (function () {
   "use strict";
@@ -23,7 +22,7 @@
   ];
 
   const TAILLES = { fin: 6, moyen: 14, epais: 28 };
-  const SEUIL_COMPLETION = 0.85; // 85 % des points cibles couverts
+  const SEUIL_COMPLETION = 0.85;
   const ENCOURAGEMENTS = [
     "Super ! Continue comme ça !",
     "Oh là là, quel beau trait !",
@@ -38,9 +37,14 @@
     taille: TAILLES.moyen,
     gomme: false,
     enCours: false,
-    formeActive: null, // "cercle" | "carré" | "étoile" | "maison" | null
-    pointsCibles: [], // liste de points du tracé guide
+    formeActive: null,
+    pointsCibles: [],
     completAnnonce: false,
+    /* v2 */
+    mode: "coloriage",
+    age: 5,
+    modelePasapass: null,
+    etapeCourante: 0,
   };
 
   /* ---------------- Raccourcis DOM ---------------- */
@@ -52,29 +56,39 @@
   const btnGomme = document.getElementById("btn-gomme");
   const btnEffacer = document.getElementById("btn-effacer");
   const bandeau = document.getElementById("bandeau-complete");
+  const bandeauTexte = document.getElementById("bandeau-texte");
+  const btnFermerBandeau = document.getElementById("btn-fermer-bandeau");
   const boutonsTaille = Array.from(document.querySelectorAll(".btn-taille"));
-  const boutonsExercice = Array.from(
-    document.querySelectorAll(".btn-exercice")
-  );
+  const boutonsExercice = Array.from(document.querySelectorAll(".btn-exercice"));
 
-  /* ---------------- Taille du canvas ----------------
-     Le canvas s'adapte à la taille de la fenêtre (responsive). */
+  const btnModeColoriage = document.getElementById("btn-mode-coloriage");
+  const btnModePasapass = document.getElementById("btn-mode-pasapass");
+  const zoneAge = document.getElementById("zone-age");
+  const btnAge5 = document.getElementById("btn-age-5");
+  const btnAge7 = document.getElementById("btn-age-7");
+  const btnAide = document.getElementById("btn-aide");
+  const panneauAide = document.getElementById("panneau-aide");
+  const btnFermerAide = document.getElementById("btn-fermer-aide");
+  const panneauPasapass = document.getElementById("panneau-pasapass");
+  const pasapassModeles = document.getElementById("pasapass-modeles");
+  const pasapassPastilles = document.getElementById("pasapass-pastilles");
+  const pasapassEtiquette = document.getElementById("pasapass-etiquette");
+  const btnPasapassPrev = document.getElementById("btn-pasapass-prev");
+  const btnPasapassNext = document.getElementById("btn-pasapass-next");
+
+  /* ---------------- Taille du canvas ---------------- */
   function redimensionner() {
     const rect = canvasDessin.parentElement.getBoundingClientRect();
     const largeur = Math.max(1, Math.floor(rect.width));
     const hauteur = Math.max(1, Math.floor(rect.height));
-
-    // Sauvegarde du contenu du dessin avant le redimensionnement.
     const memoire = document.createElement("canvas");
     memoire.width = canvasDessin.width;
     memoire.height = canvasDessin.height;
     memoire.getContext("2d").drawImage(canvasDessin, 0, 0);
-
     canvasDessin.width = largeur;
     canvasDessin.height = hauteur;
     canvasGuide.width = largeur;
     canvasGuide.height = hauteur;
-
     ctxDessin.drawImage(memoire, 0, 0);
     ctxDessin.lineCap = "round";
     ctxDessin.lineJoin = "round";
@@ -91,9 +105,7 @@
       bouton.style.background = c.valeur;
       bouton.setAttribute("aria-label", "Couleur " + c.nom);
       bouton.setAttribute("title", c.nom);
-      if (indice === 0) {
-        bouton.classList.add("selectionne");
-      }
+      if (indice === 0) bouton.classList.add("selectionne");
       bouton.addEventListener("click", function () {
         etat.couleur = c.valeur;
         etat.gomme = false;
@@ -106,69 +118,30 @@
 
   function marquerSelectionCouleur(valeur) {
     paletteZone.querySelectorAll(".btn-couleur").forEach(function (b) {
-      b.classList.toggle(
-        "selectionne",
-        b.dataset.couleur === valeur
-      );
+      b.classList.toggle("selectionne", b.dataset.couleur === valeur);
     });
   }
 
-  /* ---------------- Taille du pinceau ---------------- */
   function choisirTaille(taille) {
     etat.taille = taille;
     boutonsTaille.forEach(function (b) {
-      b.classList.toggle(
-        "selectionne",
-        Number(b.dataset.taille) === taille
-      );
+      b.classList.toggle("selectionne", Number(b.dataset.taille) === taille);
     });
   }
 
-  /* ---------------- Gomme ---------------- */
   function majBoutonGomme() {
     btnGomme.classList.toggle("active", etat.gomme);
     btnGomme.setAttribute("aria-pressed", String(etat.gomme));
   }
 
-  /* ---------------- Échelle du crayon ---------------- */
   function echelleCrayon() {
     return etat.gomme ? "destination-out" : "source-over";
   }
 
-  /* ---------------- Position du pointeur ---------------- */
+  /* ---------------- Dessin (Pointer Events) ---------------- */
   function positionPointeur(event) {
     const rect = canvasDessin.getBoundingClientRect();
-    return {
-      x: event.clientX - rect.left,
-      y: event.clientY - rect.top,
-    };
-  }
-
-  /* ---------------- Dessin (Pointer Events : souris + tactile) ---------------- */
-  function demarrerDessin(event) {
-    event.preventDefault();
-    canvasDessin.setPointerCapture(event.pointerId);
-    etat.enCours = true;
-    const p = positionPointeur(event);
-    tracerSegment(p.x, p.y, p.x, p.y);
-  }
-
-  function continuerDessin(event) {
-    if (!etat.enCours) return;
-    event.preventDefault();
-    const p = positionPointeur(event);
-    tracerDernierVers(p.x, p.y);
-  }
-
-  function terminerDessin(event) {
-    if (!etat.enCours) return;
-    etat.enCours = false;
-    try {
-      canvasDessin.releasePointerCapture(event.pointerId);
-    } catch (_e) {
-      /* le pointeur n'était pas capturé : on ignore */
-    }
-    verifierCompletion();
+    return { x: event.clientX - rect.left, y: event.clientY - rect.top };
   }
 
   let dernierPoint = null;
@@ -188,11 +161,30 @@
   }
 
   function tracerDernierVers(x, y) {
-    if (!dernierPoint) {
-      tracerSegment(x, y, x, y);
-      return;
-    }
+    if (!dernierPoint) { tracerSegment(x, y, x, y); return; }
     tracerSegment(dernierPoint.x, dernierPoint.y, x, y);
+  }
+
+  function demarrerDessin(event) {
+    event.preventDefault();
+    canvasDessin.setPointerCapture(event.pointerId);
+    etat.enCours = true;
+    const p = positionPointeur(event);
+    tracerSegment(p.x, p.y, p.x, p.y);
+  }
+
+  function continuerDessin(event) {
+    if (!etat.enCours) return;
+    event.preventDefault();
+    const p = positionPointeur(event);
+    tracerDernierVers(p.x, p.y);
+  }
+
+  function terminerDessin(event) {
+    if (!etat.enCours) return;
+    etat.enCours = false;
+    try { canvasDessin.releasePointerCapture(event.pointerId); } catch (_e) {}
+    verifierCompletion();
   }
 
   /* ---------------- Effacer tout ---------------- */
@@ -202,110 +194,69 @@
     ctxDessin.clearRect(0, 0, canvasDessin.width, canvasDessin.height);
     ctxDessin.restore();
     dernierPoint = null;
+    /* Reset du bandeau (réinitialisation) */
     etat.completAnnonce = false;
     masquerBandeau();
   }
 
-  /* ================= EXERCICES GUIDÉS =================
-     Chaque forme définit une liste de points normalisés (0..1).
-     Le tracé en pointillés est dessiné sur le canvas de fond. */
-
+  /* ================= EXERCICES GUIDÉS (v1) ================= */
   const FORMES = {
     cercle: function () {
       const pts = [];
-      const N = 48;
-      for (let i = 0; i < N; i++) {
-        const t = (i / N) * Math.PI * 2;
-        pts.push({
-          x: 0.5 + 0.35 * Math.cos(t),
-          y: 0.5 + 0.35 * Math.sin(t),
-        });
+      for (let i = 0; i < 48; i++) {
+        const t = (i / 48) * Math.PI * 2;
+        pts.push({ x: 0.5 + 0.35 * Math.cos(t), y: 0.5 + 0.35 * Math.sin(t) });
       }
       return pts;
     },
     carré: function () {
-      // 4 côtés de 24 points chacun (point final partagé)
       const pts = [];
-      const m = 0.22; // marge
+      const m = 0.22;
       const cotes = [
         [[m, m], [1 - m, m]],
         [[1 - m, m], [1 - m, 1 - m]],
         [[1 - m, 1 - m], [m, 1 - m]],
         [[m, 1 - m], [m, m]],
       ];
-      const parCote = 24;
       cotes.forEach(function ([a, b]) {
-        for (let i = 0; i < parCote; i++) {
-          const t = i / parCote;
-          pts.push({
-            x: a[0] + (b[0] - a[0]) * t,
-            y: a[1] + (b[1] - a[1]) * t,
-          });
+        for (let i = 0; i < 24; i++) {
+          const t = i / 24;
+          pts.push({ x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t });
         }
       });
       return pts;
     },
     étoile: function () {
-      // Étoile à 5 branches
       const pts = [];
-      const R = 0.4;
-      const r = 0.16;
+      const R = 0.4, r = 0.16;
       const centres = [];
       for (let k = 0; k < 5; k++) {
         const tExt = -Math.PI / 2 + (k * 2 * Math.PI) / 5;
         const tInt = tExt + Math.PI / 5;
-        centres.push({
-          x: 0.5 + R * Math.cos(tExt),
-          y: 0.5 + R * Math.sin(tExt),
-        });
-        centres.push({
-          x: 0.5 + r * Math.cos(tInt),
-          y: 0.5 + r * Math.sin(tInt),
-        });
+        centres.push({ x: 0.5 + R * Math.cos(tExt), y: 0.5 + R * Math.sin(tExt) });
+        centres.push({ x: 0.5 + r * Math.cos(tInt), y: 0.5 + r * Math.sin(tInt) });
       }
-      // On échantillonne les 10 segments entre les sommets.
-      const parSeg = 12;
       for (let s = 0; s < 10; s++) {
-        const a = centres[s];
-        const b = centres[(s + 1) % 10];
-        for (let i = 0; i < parSeg; i++) {
-          const t = i / parSeg;
+        const a = centres[s], b = centres[(s + 1) % 10];
+        for (let i = 0; i < 12; i++) {
+          const t = i / 12;
           pts.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
         }
       }
       return pts;
     },
     maison: function () {
-      // Carré pour le corps + toit en triangle + cheminée simple.
       const pts = [];
-      const corps = [
-        [0.25, 0.45],
-        [0.75, 0.45],
-        [0.75, 0.85],
-        [0.25, 0.85],
-        [0.25, 0.45],
-      ];
-      const toit = [
-        [0.2, 0.45],
-        [0.5, 0.18],
-        [0.8, 0.45],
-      ];
+      const corps = [[0.25,0.45],[0.75,0.45],[0.75,0.85],[0.25,0.85],[0.25,0.45]];
+      const toit = [[0.2,0.45],[0.5,0.18],[0.8,0.45]];
       const segments = [
-        [corps[0], corps[1]],
-        [corps[1], corps[2]],
-        [corps[2], corps[3]],
-        [corps[3], corps[4]],
-        [toit[0], toit[1]],
-        [toit[1], toit[2]],
+        [corps[0],corps[1]],[corps[1],corps[2]],[corps[2],corps[3]],
+        [corps[3],corps[4]],[toit[0],toit[1]],[toit[1],toit[2]],
       ];
-      const parSeg = 20;
       segments.forEach(function ([a, b]) {
-        for (let i = 0; i < parSeg; i++) {
-          const t = i / parSeg;
-          pts.push({
-            x: a[0] + (b[0] - a[0]) * t,
-            y: a[1] + (b[1] - a[1]) * t,
-          });
+        for (let i = 0; i < 20; i++) {
+          const t = i / 20;
+          pts.push({ x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t });
         }
       });
       return pts;
@@ -313,92 +264,279 @@
   };
 
   function choisirExercice(nom) {
+    /* Changement d'exercice → reset du bandeau */
     etat.formeActive = etat.formeActive === nom ? null : nom;
     etat.completAnnonce = false;
     masquerBandeau();
     boutonsExercice.forEach(function (b) {
-      b.classList.toggle(
-        "selectionne",
-        b.dataset.forme === etat.formeActive
-      );
+      b.classList.toggle("selectionne", b.dataset.forme === etat.formeActive);
     });
     dessinerGuide();
   }
 
-  /* ---------------- Tracé en pointillés (canvas de fond) ---------------- */
+  /* ---------------- Tracé en pointillés ---------------- */
   function dessinerGuide() {
     ctxGuide.clearRect(0, 0, canvasGuide.width, canvasGuide.height);
-    if (!etat.formeActive || !FORMES[etat.formeActive]) return;
 
+    if (etat.mode === "pasapass" && etat.modelePasapass) {
+      dessinerGuidePasapass();
+      return;
+    }
+
+    if (!etat.formeActive || !FORMES[etat.formeActive]) return;
     const points = FORMES[etat.formeActive]();
     etat.pointsCibles = points.map(function (p) {
-      return {
-        x: p.x * canvasGuide.width,
-        y: p.y * canvasGuide.height,
-      };
+      return { x: p.x * canvasGuide.width, y: p.y * canvasGuide.height };
     });
 
     ctxGuide.save();
     ctxGuide.strokeStyle = "#8338ec";
     ctxGuide.lineWidth = 4;
-    ctxGuide.setLineDash([12, 10]); // tracé en pointillés
+    ctxGuide.setLineDash([12, 10]);
     ctxGuide.lineCap = "round";
     ctxGuide.beginPath();
-    const premiers = etat.pointsCibles[0];
-    ctxGuide.moveTo(premiers.x, premiers.y);
-    etat.pointsCibles.forEach(function (p) {
-      ctxGuide.lineTo(p.x, p.y);
-    });
+    ctxGuide.moveTo(etat.pointsCibles[0].x, etat.pointsCibles[0].y);
+    etat.pointsCibles.forEach(function (p) { ctxGuide.lineTo(p.x, p.y); });
     ctxGuide.stroke();
     ctxGuide.restore();
   }
 
-  /* ---------------- Détection de complétion approximative
-     On compare la couverture des points du tracé guide par
-     les pixels dessinés (analyse de l'image du canvas). */
+  /* ================= MODE PAS À PAS (v2) ================= */
+
+  function getModeles() {
+    return window.MIMI_MODELES ? window.MIMI_MODELES[etat.age] : null;
+  }
+
+  function construireModelesPasapass() {
+    pasapassModeles.innerHTML = "";
+    const modeles = getModeles();
+    if (!modeles) return;
+    Object.keys(modeles).forEach(function (cle) {
+      const m = modeles[cle];
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn-modele" + (etat.age === 5 ? " btn-modele-5" : " btn-modele-7");
+      btn.textContent = m.picto + " " + m.nom;
+      btn.setAttribute("aria-label", "Modèle " + m.nom);
+      btn.addEventListener("click", function () {
+        choisirModelePasapass(cle);
+      });
+      pasapassModeles.appendChild(btn);
+    });
+  }
+
+  function choisirModelePasapass(cle) {
+    etat.modelePasapass = cle;
+    etat.etapeCourante = 0;
+    etat.completAnnonce = false;
+    masquerBandeau();
+    majPastilles();
+    majBoutonsPasapass();
+    dessinerGuide();
+  }
+
+  function majPastilles() {
+    pasapassPastilles.innerHTML = "";
+    const modeles = getModeles();
+    if (!modeles || !etat.modelePasapass) return;
+    const nb = modeles[etat.modelePasapass].etapes.length;
+    for (var i = 0; i < nb; i++) {
+      var dot = document.createElement("span");
+      dot.className = "pastille-etape" + (i === etat.etapeCourante ? " active" : "") + (i < etat.etapeCourante ? " faite" : "");
+      dot.setAttribute("aria-label", "Étape " + (i + 1));
+      pasapassPastilles.appendChild(dot);
+    }
+  }
+
+  function majBoutonsPasapass() {
+    const modeles = getModeles();
+    if (!modeles || !etat.modelePasapass) return;
+    const etapes = modeles[etat.modelePasapass].etapes;
+    btnPasapassPrev.disabled = etat.etapeCourante <= 0;
+    const estDerniere = etat.etapeCourante >= etapes.length - 1;
+    btnPasapassNext.disabled = estDerniere;
+    if (!estDerniere) {
+      pasapassEtiquette.textContent = "Étape " + (etat.etapeCourante + 1) + "/" + etapes.length + " : " + etapes[etat.etapeCourante].label;
+    } else {
+      pasapassEtiquette.textContent = "Terminé ! Colorie librement ! 🎉";
+    }
+  }
+
+  function etapeSuivante() {
+    const modeles = getModeles();
+    if (!modeles || !etat.modelePasapass) return;
+    const etapes = modeles[etat.modelePasapass].etapes;
+    if (etat.etapeCourante < etapes.length - 1) {
+      etat.etapeCourante++;
+      majPastilles();
+      majBoutonsPasapass();
+      dessinerGuide();
+    }
+    /* À la fin : bascule en coloriage libre SANS effacer le dessin */
+    if (etat.etapeCourante >= etapes.length - 1) {
+      /* Le guide reste affiché en repère doux, l'enfant peut dessiner librement */
+    }
+  }
+
+  function etapePrecedente() {
+    if (etat.etapeCourante > 0) {
+      etat.etapeCourante--;
+      majPastilles();
+      majBoutonsPasapass();
+      dessinerGuide();
+    }
+  }
+
+  function dessinerGuidePasapass() {
+    const modeles = getModeles();
+    if (!modeles || !etat.modelePasapass) return;
+    const modele = modeles[etat.modelePasapass];
+    const etapes = modele.etapes;
+    const w = canvasGuide.width;
+    const h = canvasGuide.height;
+
+    /* Ligne de base si le modèle en a une (7 ans) */
+    if (modele.ligneBase) {
+      ctxGuide.save();
+      ctxGuide.strokeStyle = "#cccccc";
+      ctxGuide.lineWidth = 1;
+      ctxGuide.setLineDash([4, 4]);
+      ctxGuide.beginPath();
+      ctxGuide.moveTo(0.1 * w, 0.85 * h);
+      ctxGuide.lineTo(0.9 * w, 0.85 * h);
+      ctxGuide.stroke();
+      ctxGuide.beginPath();
+      ctxGuide.moveTo(0.5 * w, 0.05 * h);
+      ctxGuide.lineTo(0.5 * w, 0.95 * h);
+      ctxGuide.stroke();
+      ctxGuide.restore();
+    }
+
+    /* Étapes 1..k-1 en repère doux */
+    for (var k = 0; k < etat.etapeCourante; k++) {
+      ctxGuide.save();
+      ctxGuide.strokeStyle = "rgba(131, 56, 236, 0.2)";
+      ctxGuide.lineWidth = 3;
+      ctxGuide.setLineDash([6, 8]);
+      ctxGuide.lineCap = "round";
+      dessinerSegments(ctxGuide, etapes[k].segments, w, h);
+      ctxGuide.restore();
+    }
+
+    /* Étape k en pointillés actifs */
+    if (etat.etapeCourante < etapes.length) {
+      ctxGuide.save();
+      ctxGuide.strokeStyle = "#8338ec";
+      ctxGuide.lineWidth = 5;
+      ctxGuide.setLineDash([12, 10]);
+      ctxGuide.lineCap = "round";
+      dessinerSegments(ctxGuide, etapes[etat.etapeCourante].segments, w, h);
+      ctxGuide.restore();
+    }
+
+    /* Points cibles pour détection (étape courante) */
+    etat.pointsCibles = [];
+    if (etat.etapeCourante < etapes.length) {
+      etapes[etat.etapeCourante].segments.forEach(function (seg) {
+        for (var i = 0; i < 12; i++) {
+          var t = i / 12;
+          etat.pointsCibles.push({
+            x: (seg[0][0] + (seg[1][0] - seg[0][0]) * t) * w,
+            y: (seg[0][1] + (seg[1][1] - seg[0][1]) * t) * h,
+          });
+        }
+      });
+    }
+  }
+
+  function dessinerSegments(ctx, segments, w, h) {
+    segments.forEach(function (s) {
+      ctx.beginPath();
+      ctx.moveTo(s[0][0] * w, s[0][1] * h);
+      ctx.lineTo(s[1][0] * w, s[1][1] * h);
+      ctx.stroke();
+    });
+  }
+
+  /* ================= MODE & ÂGE (v2) ================= */
+
+  function changerMode(nouveauMode) {
+    etat.mode = nouveauMode;
+    /* Reset du bandeau sur changement d'exercice/mode */
+    etat.completAnnonce = false;
+    masquerBandeau();
+
+    btnModeColoriage.classList.toggle("selectionne", nouveauMode === "coloriage");
+    btnModeColoriage.setAttribute("aria-pressed", String(nouveauMode === "coloriage"));
+    btnModePasapass.classList.toggle("selectionne", nouveauMode === "pasapass");
+    btnModePasapass.setAttribute("aria-pressed", String(nouveauMode === "pasapass"));
+
+    if (nouveauMode === "pasapass") {
+      zoneAge.hidden = false;
+      panneauPasapass.hidden = false;
+      boutonsExercice.forEach(function (b) { b.hidden = true; });
+      construireModelesPasapass();
+    } else {
+      zoneAge.hidden = true;
+      panneauPasapass.hidden = true;
+      boutonsExercice.forEach(function (b) { b.hidden = false; });
+      etat.modelePasapass = null;
+      etat.etapeCourante = 0;
+    }
+    dessinerGuide();
+  }
+
+  function changerAge(nouveauAge) {
+    etat.age = nouveauAge;
+    btnAge5.classList.toggle("selectionne", nouveauAge === 5);
+    btnAge5.setAttribute("aria-pressed", String(nouveauAge === 5));
+    btnAge7.classList.toggle("selectionne", nouveauAge === 7);
+    btnAge7.setAttribute("aria-pressed", String(nouveauAge === 7));
+    /* Reset sur changement d'exercice */
+    etat.modelePasapass = null;
+    etat.etapeCourante = 0;
+    etat.completAnnonce = false;
+    masquerBandeau();
+    construireModelesPasapass();
+    dessinerGuide();
+  }
+
+  /* ================= DÉTECTION DE COMPLÉTION ================= */
+
   function calculerCouverture() {
     if (!etat.pointsCibles.length) return 0;
     let data;
     try {
       data = ctxDessin.getImageData(0, 0, canvasDessin.width, canvasDessin.height);
-    } catch (_e) {
-      return 0; // canvas "pollué" : impossible d'analyser
-    }
+    } catch (_e) { return 0; }
     const pixels = data.data;
     const largeur = canvasDessin.width;
-    const tolérance = Math.max(8, etat.taille); // rayon de recherche en px
+    const tolerance = Math.max(8, etat.taille);
     let couverts = 0;
 
     etat.pointsCibles.forEach(function (p) {
       const cx = Math.round(p.x);
       const cy = Math.round(p.y);
-      // Recherche d'un pixel non transparent autour du point cible.
       let trouve = false;
-      for (let dy = -tolérance; dy <= tolérance && !trouve; dy++) {
-        for (let dx = -tolérance; dx <= tolérance && !trouve; dx++) {
-          const x = cx + dx;
-          const y = cy + dy;
+      for (let dy = -tolerance; dy <= tolerance && !trouve; dy++) {
+        for (let dx = -tolerance; dx <= tolerance && !trouve; dx++) {
+          const x = cx + dx, y = cy + dy;
           if (x < 0 || y < 0 || x >= largeur || y >= canvasDessin.height) continue;
-          const alpha = pixels[(y * largeur + x) * 4 + 3];
-          if (alpha > 30) trouve = true; // pixel dessiné (alpha significatif)
+          if (pixels[(y * largeur + x) * 4 + 3] > 30) trouve = true;
         }
       }
       if (trouve) couverts++;
     });
-
     return couverts / etat.pointsCibles.length;
   }
 
   function verifierCompletion() {
-    if (!etat.formeActive || etat.completAnnonce) return;
+    if (!etat.formeActive && !(etat.mode === "pasapass" && etat.modelePasapass)) return;
+    if (etat.completAnnonce) return;
     const couverture = calculerCouverture();
     if (couverture >= SEUIL_COMPLETION) {
       etat.completAnnonce = true;
-      afficherBandeau(
-        "🌟 Bravo ! " +
-          encouragementAleatoire() +
-          " 🌟"
-      );
+      afficherBandeau("🌟 Bravo ! " + encouragementAleatoire() + " 🌟");
     }
   }
 
@@ -407,11 +545,14 @@
     return ENCOURAGEMENTS[i];
   }
 
-  /* ---------------- Bandeau d'encouragement ---------------- */
+  /* ================= BANDEAU (toast non bloquant) =================
+     - Pas de modale, pas de verrou du canvas
+     - Bouton fermer >= 48px
+     - Se ferme aussi au clic sur le canvas (l'enfant continue) */
+
   function afficherBandeau(texte) {
-    bandeau.textContent = texte;
+    bandeauTexte.textContent = texte;
     bandeau.hidden = false;
-    // Petite animation : on attend un tick pour déclencher la transition.
     requestAnimationFrame(function () {
       bandeau.classList.add("visible");
     });
@@ -422,54 +563,75 @@
     bandeau.hidden = true;
   }
 
-  /* ---------------- Filage des événements ---------------- */
+  /* ================= PANNEAU AIDE ================= */
+
+  function ouvrirAide() {
+    panneauAide.hidden = false;
+  }
+
+  function fermerAide() {
+    panneauAide.hidden = true;
+  }
+
+  /* ================= ÉVÉNEMENTS ================= */
+
   function connecterEvenements() {
-    // Dessin au pointeur (souris, tactile, stylet).
     canvasDessin.addEventListener("pointerdown", demarrerDessin);
     canvasDessin.addEventListener("pointermove", continuerDessin);
     canvasDessin.addEventListener("pointerup", terminerDessin);
     canvasDessin.addEventListener("pointercancel", terminerDessin);
-    canvasDessin.addEventListener(
-      "pointerleave",
-      function () {
-        if (etat.enCours) terminerDessin({ pointerId: -1 });
-      }
-    );
-
-    // Tailles de pinceau.
-    boutonsTaille.forEach(function (b) {
-      b.addEventListener("click", function () {
-        choisirTaille(Number(b.dataset.taille));
-      });
+    canvasDessin.addEventListener("pointerleave", function () {
+      if (etat.enCours) terminerDessin({ pointerId: -1 });
     });
 
-    // Gomme.
+    /* Bandeau : fermer via bouton OU clic sur le canvas (non bloquant) */
+    btnFermerBandeau.addEventListener("click", masquerBandeau);
+
+    boutonsTaille.forEach(function (b) {
+      b.addEventListener("click", function () { choisirTaille(Number(b.dataset.taille)); });
+    });
+
     btnGomme.addEventListener("click", function () {
       etat.gomme = !etat.gomme;
       majBoutonGomme();
     });
 
-    // Effacer tout.
     btnEffacer.addEventListener("click", effacerTout);
 
-    // Exercices guidés.
     boutonsExercice.forEach(function (b) {
-      b.addEventListener("click", function () {
-        choisirExercice(b.dataset.forme);
-      });
+      b.addEventListener("click", function () { choisirExercice(b.dataset.forme); });
     });
 
-    // Redimensionnement responsive du canvas.
+    /* v2 : Mode */
+    btnModeColoriage.addEventListener("click", function () { changerMode("coloriage"); });
+    btnModePasapass.addEventListener("click", function () { changerMode("pasapass"); });
+
+    /* v2 : Âge */
+    btnAge5.addEventListener("click", function () { changerAge(5); });
+    btnAge7.addEventListener("click", function () { changerAge(7); });
+
+    /* v2 : Pas à pas navigation */
+    btnPasapassPrev.addEventListener("click", etapePrecedente);
+    btnPasapassNext.addEventListener("click", etapeSuivante);
+
+    /* v2 : Aide */
+    btnAide.addEventListener("click", ouvrirAide);
+    btnFermerAide.addEventListener("click", fermerAide);
+
+    /* Fermer aide sur clic extérieur */
+    panneauAide.addEventListener("click", function (e) {
+      if (e.target === panneauAide) fermerAide();
+    });
+
     window.addEventListener("resize", redimensionner);
     if (typeof ResizeObserver !== "undefined") {
-      const ro = new ResizeObserver(function () {
-        redimensionner();
-      });
+      const ro = new ResizeObserver(function () { redimensionner(); });
       ro.observe(canvasDessin.parentElement);
     }
   }
 
-  /* ---------------- Initialisation ---------------- */
+  /* ================= INITIALISATION ================= */
+
   function initialiser() {
     construirePalette();
     choisirTaille(TAILLES.moyen);

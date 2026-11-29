@@ -12,15 +12,59 @@
     <p class="sous-titre">Ton atelier de dessins tout mignon !</p>
   </header>
 
+  <!-- Sélecteurs de mode et d'âge -->
+  <nav class="barre-modes" aria-label="Choix du mode et de l'âge">
+    <div class="selecteur-mode" role="group" aria-label="Mode de jeu">
+      <button type="button" class="btn-mode selectionne" id="btn-mode-coloriage" aria-pressed="true">
+        🖍️ Coloriage &amp; Tracés
+      </button>
+      <button type="button" class="btn-mode" id="btn-mode-pasapass" aria-pressed="false">
+        📖 Apprendre pas à pas
+      </button>
+    </div>
+    <div class="selecteur-age" role="group" aria-label="Choix de l'âge" id="zone-age" hidden>
+      <button type="button" class="btn-age selectionne" id="btn-age-5" aria-pressed="true">
+        👶 5 ans
+      </button>
+      <button type="button" class="btn-age" id="btn-age-7" aria-pressed="false">
+        🧒 7 ans
+      </button>
+    </div>
+    <button type="button" class="btn-aide" id="btn-aide" aria-label="Aide et sources" title="Aide &amp; Sources">
+      ?
+    </button>
+  </nav>
+
   <main class="atelier" role="main">
     <!-- Zone de dessin -->
     <section class="zone-canvas" aria-label="Zone de dessin">
       <div class="cadre-canvas">
         <canvas id="canvas-guide" class="canvas-guide" aria-hidden="true"></canvas>
         <canvas id="canvas-dessin" class="canvas-dessin" aria-label="Tableau de dessin"></canvas>
+        <!-- Bandeau toast non bloquant -->
         <div id="bandeau-complete" class="bandeau-complete" role="status" aria-live="polite" hidden>
-          🌟 Bravo ! Tu as tout dessiné ! 🌟
+          <span id="bandeau-texte" class="bandeau-texte">🌟 Bravo ! Tu as tout dessiné ! 🌟</span>
+          <button type="button" class="btn-fermer-bandeau" id="btn-fermer-bandeau" aria-label="Fermer le message">
+            ✕
+          </button>
         </div>
+      </div>
+
+      <!-- Panneau pas à pas (mode Apprendre) -->
+      <div id="panneau-pasapass" class="panneau-pasapass" role="region" aria-label="Étapes du modèle" hidden>
+        <div class="pasapass-modeles" id="pasapass-modeles" role="group" aria-label="Choisis un modèle">
+          <!-- boutons modèles injectés par JS -->
+        </div>
+        <div class="pasapass-navig" id="pasapass-navig" role="group" aria-label="Navigation des étapes">
+          <button type="button" class="btn-pasapass btn-prev" id="btn-pasapass-prev" aria-label="Étape précédente">
+            ◀ Précédent
+          </button>
+          <div class="pasapass-pastilles" id="pasapass-pastilles" aria-label="Progression des étapes"></div>
+          <button type="button" class="btn-pasapass btn-next" id="btn-pasapass-next" aria-label="Étape suivante">
+            Suivant ▶
+          </button>
+        </div>
+        <p class="pasapass-etiquette" id="pasapass-etiquette" aria-live="polite"></p>
       </div>
     </section>
 
@@ -57,7 +101,7 @@
         </button>
       </div>
 
-      <!-- Exercices guidés -->
+      <!-- Exercices guidés (mode v1) -->
       <div class="exercices" role="group" aria-label="Exercices guidés">
         <h2 class="titre-section">🖍️ À imiter !</h2>
         <button type="button" class="btn-exercice" data-forme="cercle" aria-label="Exercice guidé : cercle">
@@ -76,10 +120,47 @@
     </section>
   </main>
 
+  <!-- Panneau Aide & Sources -->
+  <div id="panneau-aide" class="panneau-aide" role="dialog" aria-labelledby="aide-titre" hidden>
+    <div class="panneau-aide-contenu">
+      <button type="button" class="btn-fermer-aide" id="btn-fermer-aide" aria-label="Fermer le panneau d'aide">✕</button>
+      <h2 id="aide-titre">❓ Aide &amp; Sources</h2>
+
+      <h3>🖍️ Mode « Coloriage &amp; Tracés »</h3>
+      <p>L'enfant choisit un modèle (cercle, carré, étoile, maison) tracé en pointillés et le recopie librement. Quand le modèle est reconnu comme complété, un bandeau de félicitations apparaît <strong>sans bloquer le canvas</strong> : l'enfant peut continuer à colorier librement.</p>
+
+      <h3>📖 Mode « Apprendre pas à pas »</h3>
+      <p>Un modèle est découpé en étapes géométriques progressives. L'enfant suit chaque étape (en pointillés actifs) en s'appuyant sur les étapes précédentes (en repère doux). À la fin du modèle, le dessin reste et l'enfant bascule en coloriage libre.</p>
+
+      <h3>👶 5 ans (pré-schématique)</h3>
+      <p>4 modèles simples en 3-4 étapes géométriques (Soleil, Maison, Bonhomme, Chat). Gros boutons ≥ 56 px, textes très courts + pictogrammes SVG.</p>
+
+      <h3>🧒 7 ans (schématique)</h3>
+      <p>4 modèles détaillés en 5-6 étapes (Fusée, Chat détaillé, Château, Papillon) avec repères de proportions et ligne de base.</p>
+
+      <h3>📚 Fondements pédagogiques</h3>
+      <ul class="aide-liste">
+        <li><strong>Kellogg (1930, 1944)</strong> — « A Grammar of Art » : unités formelles primitives (courbes, croix, spirales) comme base du développement du dessin enfantin.</li>
+        <li><strong>Lowenfeld (1947, 1963)</strong> — « Creative and Mental Growth » : stades pré-schématique (4-7 ans) et schématique (7-9 ans) du développement graphique.</li>
+        <li><strong>Wood, Bruner, Ross (1976) / Vygotsky (1978)</strong> — Zone proximale de développement et étayage (scaffolding) : l'adulte ou l'outil fournit un support progressif que l'on retire.</li>
+        <li><strong>Sweller (1988)</strong> — Théorie de la charge cognitive : minimiser la charge extrinsèque pour que l'enfant se concentre sur l'essentiel.</li>
+        <li><strong>Ergonomie tactile enfant</strong> — Cibles ≥ 48 px (recommandation Apple/Google), boutons ≥ 56 px pour les plus jeunes, contrastes élevés, feedback immédiat.</li>
+      </ul>
+
+      <h3>📄 Sources scientifiques (OpenAlex, ≥ 2020)</h3>
+      <ul class="aide-sources" id="liste-sources">
+        <!-- Injecté par sources.js -->
+      </ul>
+      <p class="aide-note">Articles récupérés via l'API OpenAlex (recherche : children drawing learning digital scaffolding, publications ≥ 2020). Embarqués en dur, aucun fetch au runtime.</p>
+    </div>
+  </div>
+
   <footer class="pied" role="contentinfo">
-    <p>Fait avec 💛 pour les petits artistes de 7 ans et plus !</p>
+    <p>Fait avec 💛 pour les petits artistes de 5 à 7 ans et plus !</p>
   </footer>
 
+  <script src="sources.js"></script>
+  <script src="modeles.js"></script>
   <script src="script.js"></script>
 </body>
 </html>

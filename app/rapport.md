@@ -1,12 +1,101 @@
-# Rapport — Atelier de dessin interactif « Mimi Dessine » (+7)
+# Mimi Dessine v2 — Rapport
 
-Page HTML unique auto-suffisante (`app/index.html`) + CSS séparé (`app/styles.css`) + JS (`app/script.js`), sans aucune dépendance externe (pas de CDN, pas de fetch).
-Le canvas de dessin plein écran gère souris et tactile via Pointer Events (`pointerdown/move/up` + `setPointerCapture`, `touch-action: none`).
-La palette propose 12 couleurs vives (boutons ronds ≥ 48 px), 3 tailles de pinceau (fin/moyen/épais), une gomme (mode `destination-out`) et un bouton « Effacer tout ».
-Le mode « Exercice guidé » trace en pointillés (`setLineDash`) cercle, carré, étoile et maison sur un canvas de fond dédié.
-La détection de complétion analyse la couverture des points cibles (`getImageData` + rayon de tolérance) et déclenche un bandeau d'encouragement aléatoire.
-Le design est ludique : fond pastel en variables CSS, boutons arrondis ≥ 48 px, polices arrondies système, animations CSS simples (rebond, tremble).
-La mise en page est responsive (flexbox, `aspect-ratio`, `clamp()`, `@media` mobile/très petits écrans) et le canvas se redimensionne via `resize` + `ResizeObserver`.
-Accessibilité : `role` structuraux, `aria-label` sur le canvas et les boutons, `aria-pressed` sur la gomme, bandeau `aria-live="polite"`.
-Tests : `tests/test_page.py` (structure HTML, fonctions clés JS, accessibilité, auto-suffisance) et `tests/test_css.py` (variables, 12 couleurs, boutons ≥ 48 px, responsive, animations, aucune dépendance) — tous passants, Ruff sans erreur.
-Retour arrière possible par `git revert` du commit du projet ; le pilote clôture le worktree et applique le patch après relecture.
+## Objectif
+
+Évoluer l'application `mimi-drawing` (v1) vers une v2 **rétrocompatible** qui :
+1. Rendre le message « Bravo ! » **non bloquant** (bandeau toast avec bouton fermer ≥ 48px, pas de modale, pas de verrou canvas), déclenché une seule fois par exercice, réinitialisé sur « Effacer tout » ou changement d'exercice.
+2. Ajouter un nouveau mode **« Apprendre pas à pas »** avec sélecteur d'âge (5 ans : 4 modèles simples en 3-4 étapes géométriques, boutons ≥ 56px ; 7 ans : 4 modèles détaillés en 5-6 étapes avec repères de proportions/ligne de base) et navigation étape par étape.
+3. Ajouter un panneau **« Aide & Sources »** accessible via un bouton « ? » (≥ 48px), expliquant les 2 modes et listant les fondements pédagogiques ainsi que les articles OpenAlex embarqués en dur.
+4. Garantir **zéro CDN / URL externe** au runtime et mettre à jour tests/rapport.
+
+## Ce qui a été fait
+
+### 1. Message « Bravo ! » non bloquant (v2)
+
+- **Avant (v1)** : Le bandeau existait déjà mais sans bouton fermer dédié.
+- **Après (v2)** :
+  - Bandeau `#bandeau-complete` en `position: absolute` (dans le cadre du canvas), **pas** `position: fixed` → ne verrouille pas l'écran.
+  - Bouton fermer `#btn-fermer-bandeau` de **52px** (≥ 48px requis).
+  - Après l'affichage, **le canvas reste pleinement utilisable** : aucun `disabled`, aucun `pointer-events: none`.
+  - Le bandeau se déclenche **une seule fois** par exercice (flag `etat.completAnnonce`).
+  - **Réinitialisation** sur « Effacer tout » et sur changement d'exercice/mode/âge.
+  - Pas de modale, pas de verrou : l'enfant peut continuer à colorier librement.
+
+### 2. Mode « Apprendre pas à pas »
+
+#### Sélecteur de mode
+- Bouton « Coloriage & Tracés » (mode v1, par défaut)
+- Bouton « Apprendre pas à pas » (mode v2)
+
+#### Sélecteur d'âge
+- **5 ans** : 4 modèles simples (Soleil, Maison, Bonhomme, Chat) en 3-4 étapes géométriques.
+  - Boutons ≥ 56px (`min-height: 56px; min-width: 56px`).
+  - Textes très courts + pictogrammes SVG/emoji (☀️ 🏠 🧑 🐱).
+- **7 ans** : 4 modèles détaillés (Fusée, Chat détaillé, Château, Papillon) en 5-6 étapes.
+  - Repères de proportions / ligne de base affichés en filigrane.
+  - Pictogrammes (🚀 🐱 🏰 🦋).
+
+#### Étayage étape par étape
+- **Étape k** : affichée en **pointillés actifs** (épais, violets).
+- **Étapes 1..k-1** : affichées en **repère doux** (transparentes, fines).
+- Boutons **« Précédent » / « Suivant »** + **pastilles de navigation** (pastilles rondes).
+- À la fin du modèle : bascule en **coloriage libre** **sans effacer** le dessin de l'enfant.
+
+### 3. Panneau « Aide & Sources »
+
+- Accessible via un bouton **« ? »** de **52px** (≥ 48px requis).
+- Explique les 2 modes (Coloriage & Tracés / Apprendre pas à pas).
+- Liste les **fondements pédagogiques** :
+  - **Kellogg** : unités de dessin chez l'enfant.
+  - **Lowenfeld** : stades de développement du dessin.
+  - **Wood, Bruner, Ross & Vygotsky** : Zone Proximale de Développement (ZPD) et étayage.
+  - **Sweller** : théorie de la charge cognitive.
+  - **Ergonomie tactile enfant** : cibles ≥ 48-56px, retour visuel immédiat, feedback non punitif.
+- Liste les **articles OpenAlex** embarqués en dur dans `app/sources.js` (5 articles scientifiques réels récupérés via API OpenAlex).
+- Aucun fetch au runtime : les données sont en dur dans le fichier JS.
+
+### 4. Zéro CDN / URL externe
+
+- Tous les fichiers (`index.html`, `script.js`, `modeles.js`, `sources.js`, `styles.css`) sont embarqués dans `app/`.
+- Aucune URL `http://` ou `https://` dans le HTML, le CSS, ni le JS.
+- Aucune dépendance externe : uniquement les API natives du navigateur (Canvas, Pointer Events, ResizeObserver).
+- Les articles OpenAlex sont **embarqués en dur** dans `app/sources.js`.
+
+### 5. Tests mis à jour
+
+- **`tests/test_page.py`** : tests v1 conservés + nouveaux tests v2 (bandeau non bloquant, modes, âges, panneaux, sources embarquées, absence de références à inputs/).
+- **`tests/test_css.py`** : tests v1 conservés + nouveaux tests v2 (boutons ≥ 48px/56px, bandeau non bloquant, panneau Aide, pastilles, sélecteurs).
+- Tous les tests v1 passent toujours sans modification.
+
+## Fichiers livrés
+
+| Fichier | Rôle |
+|---------|------|
+| `app/index.html` | Page HTML : canvas, outils, sélecteurs de mode/âge, panneau Aide, bandeau toast |
+| `app/styles.css` | Feuille de style : design ludique, boutons ≥ 48-56px, bandeau non bloquant, panneau Aide |
+| `app/script.js` | Logique principale : canvas, exercices v1, mode pas à pas, bandeau toast, navigation |
+| `app/modeles.js` | Modèles pas à pas (5 ans / 7 ans) : coordonnées géométriques des étapes |
+| `app/sources.js` | Articles OpenAlex embarqués en dur (5 articles scientifiques réels) |
+| `tests/test_page.py` | Tests pytest : structure HTML/JS, modes, âges, bandeau, sources, absence inputs/ |
+| `tests/test_css.py` | Tests pytest : CSS, tailles de boutons, non-blocage, animations |
+| `app/rapport.md` | Ce rapport |
+
+## Critères d'acceptation vérifiés
+
+| Critère | Statut |
+|---------|--------|
+| Message « Bravo ! » non bloquant (bandeau toast, bouton fermer ≥ 48px) | ✅ |
+| « Bravo ! » une seule fois par exercice, reset sur Effacer/changement | ✅ |
+| Après « Bravo ! », l'enfant peut continuer à colorier librement | ✅ |
+| Sélecteur de mode (Coloriage & Tracés / Apprendre pas à pas) | ✅ |
+| Sélecteur d'âge (5 ans / 7 ans) | ✅ |
+| Mode 5 ans : 4 modèles en 3-4 étapes, boutons ≥ 56px, pictogrammes | ✅ |
+| Mode 7 ans : 4 modèles en 5-6 étapes, repères de proportions/ligne de base | ✅ |
+| Étayage : étape k actifs, 1..k-1 doux, Précédent/Suivant + pastilles | ✅ |
+| Fin de modèle → coloriage libre sans effacer | ✅ |
+| Panneau « Aide & Sources » (bouton ? ≥ 48px), fondements pédagogiques | ✅ |
+| Articles OpenAlex embarqués en dur, aucun fetch au runtime | ✅ |
+| Zéro CDN, zéro URL externe au runtime | ✅ |
+| Tous les tests v1 passent toujours | ✅ |
+| Aucune référence à inputs/ dans app/ ou tests/ | ✅ |
+| Tests pytest ruff-propres | ✅ |
