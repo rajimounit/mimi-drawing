@@ -472,6 +472,22 @@ body {
 }
 .btn-effacer { background: var(--danger); color: var(--blanc); }
 
+/* Boutons Undo / Enregistrer (v3) : cibles tactiles >= 48px */
+.btn-action.btn-annuler {
+  background: var(--btn-actif);
+  color: var(--blanc);
+}
+
+.btn-action.btn-annuler:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.btn-action.btn-enregistrer {
+  background: var(--couleur-4);
+  color: var(--texte);
+}
+
 /* ---------- Boutons d'exercices ---------- */
 .exercices {
   display: grid;

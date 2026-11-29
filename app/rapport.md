@@ -8,6 +8,29 @@
 3. Ajouter un panneau **« Aide & Sources »** accessible via un bouton « ? » (≥ 48px), expliquant les 2 modes et listant les fondements pédagogiques ainsi que les articles OpenAlex embarqués en dur.
 4. Garantir **zéro CDN / URL externe** au runtime et mettre à jour tests/rapport.
 
+## Ajout Undo / Enregistrer + ergonomie tactile (gate-8932e05a3cf147db9a5cf42f882239c3)
+
+### Nouveau dans cette itération
+- **« ↩️ Annuler »** (ID `btn-annuler`) dans la barre d'outils « Actions » : historique Undo de **15 traits max** (pile de snapshots `toDataURL("image/png")` du canvas, poussée avant chaque nouveau trait ; au-delà de 15, l'ancien snapshot est écarté via `shift()`). Bouton désactivé (`disabled`) quand l'historique est vide.
+- **« 💾 Enregistrer »** (ID `btn-enregistrer`) dans la même barre : déclenche le **téléchargement PNG local** du dessin via `canvas.toDataURL("image/png")` + `<a download="mimi-dessin.png">` (aucun serveur, aucun réseau).
+- **Ergonomie tactile mobile/tablette** : `touch-action: none` appliqué aux deux canvas (CSS `.cadre-canvas canvas` + attribut `touch-action="none"` sur chaque `<canvas>` dans le HTML) pour éviter le scroll/zoom parasite pendant le tracé.
+- Les deux boutons réutilisent la classe `.btn-action` (≥ 48px `min-width`/`min-height`) avec couleurs dédiées (`.btn-annuler` violet actif, `.btn-enregistrer` vert lime).
+- Évolution **in place** de `app/index.html`, `app/script.js`, `app/styles.css` : aucun fichier CSS/JS en double, aucun CDN.
+- Nouveau fichier de test **`tests/test_undo_save.py`** (autonome, pytest) : présence des boutons dans la section Actions, câblage JS, historique 15 max avec écart de l'ancien, snapshot avant trait, restauration à l'undo, téléchargement PNG (`toDataURL` + `<a download>`), `touch-action: none` (CSS + attribut), boutons ≥ 48px, absence de fichiers en doublon. Les tests existants ne sont **pas modifiés**.
+
+### Résumé (≤ 10 lignes)
+1. Bouton « Annuler » ajouté dans la barre d'outils Actions (ID `btn-annuler`).
+2. Historique Undo : pile de 15 snapshots PNG du canvas, poussée avant chaque trait.
+3. Au-delà de 15 traits, l'ancien snapshot est écarté (FIFO).
+4. Bouton « Enregistrer » (ID `btn-enregistrer`) : téléchargement PNG local via `toDataURL` + `<a download>`.
+5. `touch-action: none` sur les deux canvas (CSS et attribut HTML) pour mobile/tablette.
+6. Boutons ≥ 48px (classe `.btn-action` + styles dédiés dans styles.css).
+7. Évolution in place : aucun doublon de fichiers CSS/JS, zéro CDN.
+8. Nouveau test autonome `tests/test_undo_save.py` (18 tests pytest), tests existants intacts.
+9. Ruff/pytest : tous les tests passent.
+
+---
+
 ## Correction bug panneau Aide & Sources (gate-b4cf63a5acbd43aea045a6c1c1536795-a2)
 
 ### Cause racine
@@ -101,6 +124,7 @@ La classe CSS `.panneau-aide` impose `display: flex`. Selon la spécification HT
 | `app/sources.js` | Articles OpenAlex embarqués en dur (5 articles scientifiques réels) |
 | `tests/test_page.py` | Tests pytest : structure HTML/JS, modes, âges, bandeau, sources, absence inputs/ |
 | `tests/test_css.py` | Tests pytest : CSS, tailles de boutons, non-blocage, animations |
+| `tests/test_undo_save.py` | Tests pytest v3 : Undo (15 traits), Enregistrer PNG, touch-action, boutons ≥ 48px, absence de doublons |
 | `app/rapport.md` | Ce rapport |
 
 ## Critères d'acceptation vérifiés
@@ -122,3 +146,10 @@ La classe CSS `.panneau-aide` impose `display: flex`. Selon la spécification HT
 | Tous les tests v1 passent toujours | ✅ |
 | Aucune référence à inputs/ dans app/ ou tests/ | ✅ |
 | Tests pytest ruff-propres | ✅ |
+| Bouton « Annuler » présent et fonctionnel (undo 1 trait) | ✅ |
+| Historique Undo limité à 15 traits (ancien écarté au-delà) | ✅ |
+| Bouton « Enregistrer » déclenche un téléchargement PNG (toDataURL + <a download>) | ✅ |
+| touch-action: none sur les canvas (CSS + attribut) | ✅ |
+| Boutons Undo/Enregistrer ≥ 48px | ✅ |
+| Aucun fichier CSS/JS en double (évolution in place) | ✅ |
+| Tests existants non modifiés + nouveau test autonome passés avec pytest | ✅ |

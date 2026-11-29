@@ -23,6 +23,8 @@
 
   const TAILLES = { fin: 6, moyen: 14, epais: 28 };
   const SEUIL_COMPLETION = 0.85;
+  /* v3 : historique Undo — pile de snapshots, 15 traits max */
+  const MAX_TRAITS_UNDO = 15;
   const ENCOURAGEMENTS = [
     "Super ! Continue comme ça !",
     "Oh là là, quel beau trait !",
@@ -55,6 +57,8 @@
   const paletteZone = document.getElementById("palette-couleurs");
   const btnGomme = document.getElementById("btn-gomme");
   const btnEffacer = document.getElementById("btn-effacer");
+  const btnAnnuler = document.getElementById("btn-annuler");
+  const btnEnregistrer = document.getElementById("btn-enregistrer");
   const bandeau = document.getElementById("bandeau-complete");
   const bandeauTexte = document.getElementById("bandeau-texte");
   const btnFermerBandeau = document.getElementById("btn-fermer-bandeau");
@@ -169,6 +173,8 @@
     event.preventDefault();
     canvasDessin.setPointerCapture(event.pointerId);
     etat.enCours = true;
+    /* Snapshot AVANT le nouveau trait (pour Undo) */
+    pousserInstantane();
     const p = positionPointeur(event);
     tracerSegment(p.x, p.y, p.x, p.y);
   }
@@ -185,6 +191,53 @@
     etat.enCours = false;
     try { canvasDessin.releasePointerCapture(event.pointerId); } catch (_e) {}
     verifierCompletion();
+  }
+
+  /* ================= UNDO / ENREGISTRER (v3) =================
+     Historique de 15 traits : pile de snapshots (dataURL) du canvas.
+     Avant chaque nouveau trait, on sauvegarde l'état ; « Annuler »
+     restaure le dernier snapshot (l'ancien au-delà de 15 est écarté). */
+
+  const historique = { pile: [], max: MAX_TRAITS_UNDO };
+
+  function instantaneCanvas() {
+    return canvasDessin.toDataURL("image/png");
+  }
+
+  function pousserInstantane() {
+    historique.pile.push(instantaneCanvas());
+    /* Au-delà de 15 traits, l'ancien est écarté */
+    while (historique.pile.length > historique.max) {
+      historique.pile.shift();
+    }
+    majBoutonAnnuler();
+  }
+
+  function annuler() {
+    if (!historique.pile.length) return;
+    const instantane = historique.pile.pop();
+    const img = new Image();
+    img.onload = function () {
+      ctxDessin.clearRect(0, 0, canvasDessin.width, canvasDessin.height);
+      ctxDessin.drawImage(img, 0, 0);
+      dernierPoint = null;
+      majBoutonAnnuler();
+    };
+    img.src = instantane;
+  }
+
+  function majBoutonAnnuler() {
+    btnAnnuler.disabled = historique.pile.length === 0;
+  }
+
+  function enregistrerPng() {
+    const dataUrl = canvasDessin.toDataURL("image/png");
+    const lien = document.createElement("a");
+    lien.href = dataUrl;
+    lien.download = "mimi-dessin.png";
+    document.body.appendChild(lien);
+    lien.click();
+    lien.remove();
   }
 
   /* ---------------- Effacer tout ---------------- */
@@ -598,6 +651,10 @@
 
     btnEffacer.addEventListener("click", effacerTout);
 
+    /* v3 : Undo / Enregistrer */
+    btnAnnuler.addEventListener("click", annuler);
+    btnEnregistrer.addEventListener("click", enregistrerPng);
+
     boutonsExercice.forEach(function (b) {
       b.addEventListener("click", function () { choisirExercice(b.dataset.forme); });
     });
@@ -641,6 +698,7 @@
     construirePalette();
     choisirTaille(TAILLES.moyen);
     majBoutonGomme();
+    majBoutonAnnuler();
     connecterEvenements();
     redimensionner();
   }

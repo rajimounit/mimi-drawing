@@ -39,8 +39,8 @@
     <!-- Zone de dessin -->
     <section class="zone-canvas" aria-label="Zone de dessin">
       <div class="cadre-canvas">
-        <canvas id="canvas-guide" class="canvas-guide" aria-hidden="true"></canvas>
-        <canvas id="canvas-dessin" class="canvas-dessin" aria-label="Tableau de dessin"></canvas>
+        <canvas id="canvas-guide" class="canvas-guide" aria-hidden="true" touch-action="none"></canvas>
+        <canvas id="canvas-dessin" class="canvas-dessin" aria-label="Tableau de dessin" touch-action="none"></canvas>
         <!-- Bandeau toast non bloquant -->
         <div id="bandeau-complete" class="bandeau-complete" role="status" aria-live="polite" hidden>
           <span id="bandeau-texte" class="bandeau-texte">🌟 Bravo ! Tu as tout dessiné ! 🌟</span>
@@ -98,6 +98,12 @@
         </button>
         <button type="button" class="btn-action btn-effacer" id="btn-effacer" aria-label="Effacer tout le dessin">
           🗑️ Effacer tout
+        </button>
+        <button type="button" class="btn-action btn-annuler" id="btn-annuler" aria-label="Annuler le dernier trait" title="Annuler (15 derniers traits)" disabled>
+          ↩️ Annuler
+        </button>
+        <button type="button" class="btn-action btn-enregistrer" id="btn-enregistrer" aria-label="Enregistrer le dessin en PNG" title="Télécharger le dessin en PNG">
+          💾 Enregistrer
         </button>
       </div>
 
