@@ -8,6 +8,29 @@
 3. Ajouter un panneau **« Aide & Sources »** accessible via un bouton « ? » (≥ 48px), expliquant les 2 modes et listant les fondements pédagogiques ainsi que les articles OpenAlex embarqués en dur.
 4. Garantir **zéro CDN / URL externe** au runtime et mettre à jour tests/rapport.
 
+## Correction bug panneau Aide & Sources (gate-b4cf63a5acbd43aea045a6c1c1536795-a2)
+
+### Cause racine
+La classe CSS `.panneau-aide` impose `display: flex`. Selon la spécification HTML, l'attribut `hidden` est implémenté par le navigateur comme une règle de niveau UA (`[hidden] { display: none }`) qui n'a **pas** `!important`. La règle de classe `.panneau-aide { display: flex }` a donc une spécificité supérieure et **écrase** le masquage natif du `hidden`, faisant apparaître le panneau au chargement même avec l'attribut `hidden` présent dans le HTML. Aucune règle `[hidden] { display: none !important; }` n'était présente dans `styles.css`.
+
+### Correction apportée
+1. **`app/styles.css`** : ajout de la règle `[hidden] { display: none !important; }` en début de fichier (section Base). Elle prime désormais sur toute règle de classe (`display: flex`, `display: block`, etc.) et garantit que tout élément portant l'attribut `hidden` est effectivement masqué.
+2. **`app/script.js`** : ajout d'un écouteur `keydown` sur `document` qui appelle `fermerAide()` quand la touche `Escape` est pressée et que le panneau est ouvert. Le clic croix (`btnFermerAide`) et le clic backdrop (`e.target === panneauAide`) étaient déjà câblés et fonctionnent maintenant correctement puisque le panneau est bien visible uniquement quand ouvert.
+3. **`tests/test_aide_popup.py`** (nouveau fichier) : 12 tests pytest vérifiant :
+   - la présence des IDs dans le HTML ;
+   - que tous les `getElementById` de `script.js` correspondent à des IDs du HTML ;
+   - que le panneau est `hidden` par défaut dans le HTML ;
+   - que la règle `[hidden] { display: none !important; }` est présente dans le CSS ;
+   - que `.panneau-aide` utilise `display: flex` (masqué par `[hidden]`) ;
+   - que les mécanismes d'ouverture/fermeture (clic ?, clic croix, Escape, clic backdrop) sont câblés dans le JS.
+
+### Résumé
+- Cause : `display: flex` de `.panneau-aide` écrase `[hidden]` natif (pas de `!important`).
+- Correction : règle `[hidden] { display: none !important; }` + gestion Escape dans JS.
+- Tests : 56/56 passent (test_page.py + test_css.py + test_aide_popup.py).
+
+---
+
 ## Ce qui a été fait
 
 ### 1. Message « Bravo ! » non bloquant (v2)

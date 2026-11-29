@@ -38,6 +38,10 @@
 /* ---------- Base ---------- */
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
+/* Les éléments avec l'attribut [hidden] doivent toujours être masqués,
+   même si une classe impose display: flex/grid/block (panneau Aide, bandeau, etc.) */
+[hidden] { display: none !important; }
+
 body {
   font-family: "Comic Sans MS", "Chalkboard SE", "Baloo 2", "Trebuchet MS", sans-serif;
   background: var(--fond-page);
@@ -495,6 +499,8 @@ body {
 .btn-exercice.selectionne { background: var(--btn-actif); color: var(--blanc); }
 
 /* ---------- Panneau Aide & Sources (v2) ---------- */
+/* Panneau Aide & Sources : fermé par défaut via [hidden] (display:none !important),
+   ouvert par le script en retirant l'attribut hidden (reprend display:flex) */
 .panneau-aide {
   position: fixed;
   inset: 0;

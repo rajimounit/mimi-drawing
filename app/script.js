@@ -618,9 +618,14 @@
     btnAide.addEventListener("click", ouvrirAide);
     btnFermerAide.addEventListener("click", fermerAide);
 
-    /* Fermer aide sur clic extérieur */
+    /* Fermer aide sur clic sur l'arrière-plan (overlay), pas sur le contenu */
     panneauAide.addEventListener("click", function (e) {
       if (e.target === panneauAide) fermerAide();
+    });
+
+    /* Fermer l'aide avec la touche Escape */
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && !panneauAide.hidden) fermerAide();
     });
 
     window.addEventListener("resize", redimensionner);
