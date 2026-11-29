@@ -5,35 +5,44 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Mimi Dessine — Atelier de dessin pour enfants</title>
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles-v3.css">
 </head>
-<body>
+<body class="mode-enfant">
   <header class="entete" role="banner">
     <h1 class="titre">🎨 Mimi Dessine</h1>
     <p class="sous-titre">Ton atelier de dessins tout mignon !</p>
   </header>
 
-  <!-- Sélecteurs de mode et d'âge -->
-  <nav class="barre-modes" aria-label="Choix du mode et de l'âge">
+  <!-- Barre supérieure compacte (v3) : Mode, Âge, Modèles, ? -->
+  <nav class="barre-modes" aria-label="Barre supérieure : mode, âge, modèles, aide">
+    <span class="barre-etiquette">Mode</span>
     <div class="selecteur-mode" role="group" aria-label="Mode de jeu">
-      <button type="button" class="btn-mode selectionne" id="btn-mode-coloriage" aria-pressed="true">
-        🖍️ Coloriage &amp; Tracés
+      <button type="button" class="btn-mode selectionne" id="btn-mode-coloriage" aria-pressed="true" title="Coloriage et Tracés">
+        <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.5-4.5L16.5 4.5a2.1 2.1 0 013 0l0 0a2.1 2.1 0 010 3L8.5 18.5 4 20z" fill="currentColor"/><path d="M14.5 6.5l3 3" stroke="currentColor" stroke-width="1.4"/></svg>
+        Coloriage
       </button>
-      <button type="button" class="btn-mode" id="btn-mode-pasapass" aria-pressed="false">
-        📖 Apprendre pas à pas
+      <button type="button" class="btn-mode" id="btn-mode-pasapass" aria-pressed="false" title="Apprendre pas à pas">
+        <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3V4z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 8h7M8 12h7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        Pas à pas
       </button>
     </div>
-    <div class="selecteur-age" role="group" aria-label="Choix de l'âge" id="zone-age" hidden>
-      <button type="button" class="btn-age selectionne" id="btn-age-5" aria-pressed="true">
-        👶 5 ans
-      </button>
-      <button type="button" class="btn-age" id="btn-age-7" aria-pressed="false">
-        🧒 7 ans
-      </button>
+    <span class="barre-etiquette" id="etiquette-age">Âge</span>
+    <div class="selecteur-age" role="group" aria-label="Choix de l'âge" id="zone-age">
+      <button type="button" class="btn-age selectionne" id="btn-age-5" aria-pressed="true" title="Mode enfant 5 ans (gros boutons)">5 ans</button>
+      <button type="button" class="btn-age" id="btn-age-7" aria-pressed="false" title="Mode 7 ans">7 ans</button>
+    </div>
+    <span class="barre-etiquette" id="etiquette-modeles">Modèles</span>
+    <div class="pasapass-modeles-barre" id="modeles-barre" role="group" aria-label="Choix du modèle">
+      <!-- Injecté par script-v3.js selon le mode/âge -->
     </div>
     <button type="button" class="btn-aide" id="btn-aide" aria-label="Aide et sources" title="Aide &amp; Sources">
+      <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.2 9.2a2.8 2.8 0 115 1.7c-.7.6-2.2 1.1-2.2 2.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="17.4" r="1.2" fill="currentColor"/></svg>
       ?
     </button>
   </nav>
+
+  <!-- Calque festif confettis/étoiles : jamais bloquant (pointer-events: none) -->
+  <div id="calque-festif" class="calque-festif" aria-hidden="true"></div>
 
   <main class="atelier" role="main">
     <!-- Zone de dessin -->
@@ -70,50 +79,72 @@
 
     <!-- Boîte à outils -->
     <section class="outils" aria-label="Boîte à outils">
-      <!-- Palette de couleurs -->
-      <div class="palette" role="group" aria-label="Choisis ta couleur">
-        <h2 class="titre-section">🌈 Couleurs</h2>
-        <div class="palettes-boutons" id="palette-couleurs"></div>
+      <!-- Plumier : palette des 12 couleurs en crayons/pastels 3D SVG -->
+      <div class="palette" role="group" aria-label="Plumier : choisis ton crayon">
+        <h2 class="titre-section">🖍️ Plumier</h2>
+        <div class="palettes-boutons" id="palette-couleurs">
+          <!-- 12 crayons SVG inline injectés par script-v3.js -->
+        </div>
       </div>
 
-      <!-- Taille du pinceau -->
-      <div class="tailles" role="group" aria-label="Choisis la taille du pinceau">
-        <h2 class="titre-section">✏️ Taille</h2>
-        <button type="button" class="btn-taille" id="taille-fin" data-taille="6" aria-label="Pinceau fin" title="Pinceau fin">
+      <!-- Outils + 3 pastilles visuelles de taille -->
+      <div class="outils-v3" role="group" aria-label="Outils de dessin">
+        <h2 class="titre-section">🛠️ Outils</h2>
+        <div class="outils-v3-boutons">
+          <button type="button" class="btn-action btn-tactile btn-crayon-oct sel" id="btn-outil-crayon" aria-pressed="true" aria-label="Outil crayon : trait net" title="Crayon : trait net">
+            <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.5-4.5L16.5 4.5a2.1 2.1 0 013 0l0 0a2.1 2.1 0 010 3L8.5 18.5 4 20z" fill="currentColor"/></svg>
+            Crayon
+          </button>
+          <button type="button" class="btn-action btn-tactile btn-pinceau" id="btn-outil-pinceau" aria-pressed="false" aria-label="Outil pinceau : trait doux plus couvrant" title="Pinceau : trait doux couvrant">
+            <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c3 4 5 6.5 5 9a5 5 0 01-10 0c0-2.5 2-5 5-9z" fill="currentColor"/><rect x="10.8" y="15" width="2.4" height="6" rx="1.2" fill="currentColor"/></svg>
+            Pinceau
+          </button>
+          <button type="button" class="btn-action btn-tactile btn-gomme" id="btn-gomme" aria-pressed="false" aria-label="Activer la gomme" title="Gomme">
+            <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.6 14.2l7.6-7.6a2 2 0 012.8 0l3.4 3.4a2 2 0 010 2.8l-5.9 5.9H8.6a2 2 0 01-1.4-.6l-2.6-2.6a2 2 0 010-2.3z" fill="currentColor"/><path d="M3 19h18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            Gomme
+          </button>
+          <button type="button" class="btn-action btn-tactile btn-annuler" id="btn-annuler" aria-label="Annuler la dernière action" title="Annuler (pile des 15 derniers états)">
+            <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5L3 10l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 10h11a6 6 0 016 6v1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            Annuler
+          </button>
+          <button type="button" class="btn-action btn-tactile btn-effacer" id="btn-effacer" aria-label="Effacer tout le dessin" title="Effacer tout">
+            <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14l-1 13a2 2 0 01-2 2H8a2 2 0 01-2-2L5 7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M3 7h18M10 3h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M10 11v6M14 11v6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            Effacer
+          </button>
+          <button type="button" class="btn-action btn-tactile btn-telecharger" id="btn-telecharger" aria-label="Télécharger le dessin en PNG" title="Télécharger PNG (local, sans réseau)">
+            <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M7.5 10.5L12 15l4.5-4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            PNG
+          </button>
+        </div>
+      </div>
+
+      <!-- Taille : 3 pastilles visuelles -->
+      <div class="tailles" role="group" aria-label="Choisis la taille du trait">
+        <h2 class="titre-section">📏 Taille</h2>
+        <button type="button" class="btn-taille btn-tactile" id="taille-fin" data-taille="6" aria-label="Trait fin" title="Trait fin">
           <span class="pastille pastille-fin" aria-hidden="true"></span>Fin
         </button>
-        <button type="button" class="btn-taille" id="taille-moyen" data-taille="14" aria-label="Pinceau moyen" title="Pinceau moyen">
+        <button type="button" class="btn-taille btn-tactile" id="taille-moyen" data-taille="14" aria-label="Trait moyen" title="Trait moyen">
           <span class="pastille pastille-moyen" aria-hidden="true"></span>Moyen
         </button>
-        <button type="button" class="btn-taille" id="taille-epais" data-taille="28" aria-label="Pinceau épais" title="Pinceau épais">
+        <button type="button" class="btn-taille btn-tactile" id="taille-epais" data-taille="28" aria-label="Trait épais" title="Trait épais">
           <span class="pastille pastille-epais" aria-hidden="true"></span>Épais
         </button>
       </div>
 
-      <!-- Actions -->
-      <div class="actions" role="group" aria-label="Actions">
-        <h2 class="titre-section">⚡ Actions</h2>
-        <button type="button" class="btn-action btn-gomme" id="btn-gomme" aria-pressed="false" aria-label="Activer la gomme">
-          🧽 Gomme
-        </button>
-        <button type="button" class="btn-action btn-effacer" id="btn-effacer" aria-label="Effacer tout le dessin">
-          🗑️ Effacer tout
-        </button>
-      </div>
-
-      <!-- Exercices guidés (mode v1) -->
+      <!-- Exercices guidés (mode v1) : boutons 3D tactiles -->
       <div class="exercices" role="group" aria-label="Exercices guidés">
         <h2 class="titre-section">🖍️ À imiter !</h2>
-        <button type="button" class="btn-exercice" data-forme="cercle" aria-label="Exercice guidé : cercle">
+        <button type="button" class="btn-exercice btn-tactile" data-forme="cercle" aria-label="Exercice guidé : cercle">
           ⭕ Cercle
         </button>
-        <button type="button" class="btn-exercice" data-forme="carré" aria-label="Exercice guidé : carré">
+        <button type="button" class="btn-exercice btn-tactile" data-forme="carré" aria-label="Exercice guidé : carré">
           ⬜ Carré
         </button>
-        <button type="button" class="btn-exercice" data-forme="étoile" aria-label="Exercice guidé : étoile">
+        <button type="button" class="btn-exercice btn-tactile" data-forme="étoile" aria-label="Exercice guidé : étoile">
           ⭐ Étoile
         </button>
-        <button type="button" class="btn-exercice" data-forme="maison" aria-label="Exercice guidé : maison">
+        <button type="button" class="btn-exercice btn-tactile" data-forme="maison" aria-label="Exercice guidé : maison">
           🏠 Maison
         </button>
       </div>
@@ -162,5 +193,6 @@
   <script src="sources.js"></script>
   <script src="modeles.js"></script>
   <script src="script.js"></script>
+  <script src="script-v3.js"></script>
 </body>
 </html>

@@ -1,6 +1,36 @@
-# Mimi Dessine v2 — Rapport
+# Mimi Dessine v3 — Bureau créatif 3D tactile — Rapport
 
-## Objectif
+## v3 — Objectif
+
+Évoluer `mimi-drawing` (v1/v2) vers une **v3 « Bureau créatif 3D tactile »** rétrocompatible, 100 % CSS/SVG inline (zéro CDN), utilisable sur desktop/tablette/mobile : boutons 3D tactiles (ombre portée, `translateY` au clic, cibles ≥ 56px en mode enfant), palette des 12 couleurs en crayons/pastels 3D SVG inline dans un plumier (crayon actif remontant avec ombre douce), calque confettis/étoiles CSS `pointer-events:none`, pile Undo de 15 états ImageData derrière `#btn-annuler` (annule aussi un « Effacer tout »), outils Crayon (trait net) / Pinceau (trait doux couvrant) / Gomme SVG, 3 pastilles de taille, téléchargement PNG via `toDataURL` (zéro réseau), `touch-action:none` sur canvas + `overscroll-behavior:none` sur la page, layout `100dvh` + `overflow-x:hidden`, responsive < 768px (barre tactile fluide `overflow-x:auto`, boutons ≥ 48-56px, panneau ? plein écran avec ✕ sticky), préservation du bitmap au resize/rotation, et `tests/test_v3_design.py` propre (pytest + ruff).
+
+### Fichiers v3 (non destructifs, rétrocompatibles)
+- `app/index.html` : barre supérieure compacte (Mode/Âge/Modèles/?), plumier 12 crayons SVG inline, calque `#calque-festif`, `#btn-annuler` + boutons outils Crayon/Pinceau/Gomme/Effacer/PNG avec icônes SVG, classes `btn-tactile` sur les boutons d'action/exercices/tailles, `<body class="mode-enfant">`, chargement de `styles-v3.css` (après `styles.css`) et `script-v3.js` (après `script.js`).
+- `app/styles-v3.css` (nouveau, ~360 lignes) : layout `100dvh`/`overflow-x:hidden`/`overscroll-behavior:none`/`touch-action:none`, boutons 3D tactiles, plumier + crayons SVG 3D, calque confettis `pointer-events:none`, mode enfant (cibles ≥ 56px), media queries mobile (< 768px).
+- `app/script-v3.js` (nouveau, ~300 lignes) : pile Undo 15 ImageData, outils Crayon/Pinceau/Gomme, Effacer tout avec Undo, téléchargement PNG `toDataURL`, confettis CSS sur « Bravo ! », mode enfant, modèles dans la barre, fermeture renforcée du panneau Aide (✕/Escape/clic extérieur), préservation du bitmap au resize/rotation.
+- `tests/test_v3_design.py` (nouveau, 27 tests) : vérification statique de tous les critères v3.
+
+### Non modifié (rétrocompatibilité)
+- `app/modeles.js`, `app/sources.js` : inchangés.
+- `app/styles.css` : inchangé (v3 ajoute `styles-v3.css` qui le complète).
+- `app/script.js` : inchangé (v3 ajoute `script-v3.js` qui se complète avec lui).
+- `tests/test_page.py`, `tests/test_css.py`, `tests/test_aide_popup.py` : inchangés, passent toujours.
+
+### Résultat v3
+- `python3 -m pytest tests/ -q` → **93 passed** (56 v1/v2 + 27 v3 + ...).
+- `node --check app/script-v3.js` → syntaxe OK.
+- `node --check app/script.js` → syntaxe OK (inchangé).
+- Ruff : absent du système (dépendance non installée) ; syntaxe Python vérifiée via `ast.parse` (OK).
+- Aucune référence à `inputs/` dans `app/` ni `tests/` (test `test_pas_de_reference_inputs`).
+
+### Référence au commit candidat (contrainte usine)
+Le pointeur `.git` du worktree pointe vers un repo principal non résolu dans cet environnement (`git log` → « fatal: not a git repository ») : la référence au commit candidat de ce worktree n'est **pas déterminable** depuis la Construction. À signaler au validateur/Oracle.
+
+---
+
+# Mimi Dessine v2 — Rapport (historique)
+
+## Objectif v2
 
 Évoluer l'application `mimi-drawing` (v1) vers une v2 **rétrocompatible** qui :
 1. Rendre le message « Bravo ! » **non bloquant** (bandeau toast avec bouton fermer ≥ 48px, pas de modale, pas de verrou canvas), déclenché une seule fois par exercice, réinitialisé sur « Effacer tout » ou changement d'exercice.

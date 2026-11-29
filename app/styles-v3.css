@@ -1,0 +1,356 @@
+/* =========================================================
+   Mimi Dessine v3 — Bureau créatif & 3D tactile
+   Ajout aux styles v2 (styles.css reste chargée avant).
+   100 % CSS, zéro CDN.
+   ========================================================= */
+
+/* ---------- Layout 100dvh + anti-débordement ---------- */
+html,
+body {
+  height: 100%;
+  overflow-x: hidden;
+}
+
+body {
+  height: 100dvh;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: none;
+  touch-action: none; /* jamais de scroll/pull-to-refresh pendant le dessin */
+}
+
+/* Barre supérieure compacte : Mode, Âge, Modèles, ? */
+.barre-modes {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+
+.entete { padding: 10px 12px 4px; }
+.titre { font-size: clamp(1.2rem, 4vw, 1.8rem); }
+.sous-titre { font-size: clamp(0.8rem, 2.5vw, 1rem); }
+
+/* Étiquettes courtes de la barre supérieure */
+.barre-etiquette {
+  font-size: 0.75rem;
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--couleur-10);
+  flex-shrink: 0;
+}
+
+.btn-mode,
+.btn-age {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-mode .icone,
+.btn-age .icone,
+.btn-aide .icone { width: 20px; height: 20px; }
+
+/* ---------- Boutons 3D tactiles (profondeur en bas + enfoncement) ---------- */
+.btn-tactile,
+.btn-mode,
+.btn-age,
+.btn-action,
+.btn-exercice,
+.btn-taille,
+.btn-aide {
+  box-shadow:
+    0 5px 0 rgba(34, 34, 59, 0.28),
+    0 8px 14px rgba(34, 34, 59, 0.18),
+    inset 0 2px 0 rgba(255, 255, 255, 0.55);
+  border-bottom-width: 4px;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.2s;
+}
+
+.btn-tactile:hover,
+.btn-mode:hover,
+.btn-age:hover,
+.btn-action:hover,
+.btn-exercice:hover,
+.btn-taille:hover,
+.btn-aide:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 7px 0 rgba(34, 34, 59, 0.28),
+    0 12px 18px rgba(34, 34, 59, 0.2),
+    inset 0 2px 0 rgba(255, 255, 255, 0.55);
+}
+
+/* Enfoncement au clic : le bouton s'enfonce, l'ombre se rétracte */
+.btn-tactile:active,
+.btn-mode:active,
+.btn-age:active,
+.btn-action:active,
+.btn-exercice:active,
+.btn-taille:active,
+.btn-aide:active {
+  transform: translateY(4px);
+  box-shadow:
+    0 1px 0 rgba(34, 34, 59, 0.28),
+    0 2px 4px rgba(34, 34, 59, 0.2),
+    inset 0 2px 0 rgba(255, 255, 255, 0.4);
+}
+
+/* Reflet doux sur les boutons pleins (sélection / actif) */
+.btn-mode.selectionne,
+.btn-age.selectionne,
+.btn-taille.selectionne,
+.btn-exercice.selectionne,
+.btn-gomme.active {
+  box-shadow:
+    0 4px 0 rgba(34, 34, 59, 0.3),
+    0 8px 14px rgba(131, 56, 236, 0.35),
+    inset 0 3px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -6px 8px rgba(0, 0, 0, 0.12);
+}
+
+/* Cibles >= 56px en mode enfant (age=5 posé par script-v3.js sur <body>) */
+body.mode-enfant .btn-mode,
+body.mode-enfant .btn-age,
+body.mode-enfant .btn-action,
+body.mode-enfant .btn-exercice,
+body.mode-enfant .btn-taille,
+body.mode-enfant .btn-aide,
+body.mode-enfant .btn-couleur {
+  min-width: 56px;
+  min-height: 56px;
+}
+
+/* ---------- Feuille de dessin centrée, ombre portée douce ---------- */
+.cadre-canvas {
+  margin: 0 auto;
+  max-width: 820px;
+  width: min(78vw, 820px);
+  border: 4px solid #d8c69a;
+  background: var(--blanc);
+  box-shadow:
+    0 18px 40px rgba(34, 34, 59, 0.16),
+    0 6px 12px rgba(34, 34, 59, 0.08),
+    inset 0 0 24px rgba(216, 198, 154, 0.15);
+}
+
+/* ---------- Plumier : crayons/pastels 3D en SVG inline ---------- */
+.palette {
+  position: relative;
+  padding: 14px 12px 10px;
+  background: linear-gradient(180deg, #f7e6d4 0%, #eecfa8 100%);
+  border: 4px solid #c98a4b;
+  border-radius: var(--rayon-cadre);
+  box-shadow:
+    0 6px 0 rgba(34, 34, 59, 0.2),
+    0 12px 20px rgba(34, 34, 59, 0.12);
+}
+
+/* Languette décorative du plumier */
+.palette::before {
+  content: "";
+  position: absolute;
+  top: -14px;
+  left: 16px;
+  width: 90px;
+  height: 16px;
+  background: #c98a4b;
+  border-radius: 10px 10px 0 0;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35);
+}
+
+.palettes-boutons {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+}
+
+.btn-crayon {
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  justify-content: center;
+  min-height: 48px;
+  min-width: 48px;
+}
+
+.crayon-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  filter: drop-shadow(0 3px 3px rgba(34, 34, 59, 0.25));
+  transform: translateY(0);
+  transition: transform 0.2s ease, filter 0.2s ease;
+}
+
+/* Le crayon actif remonte avec une ombre douce */
+.btn-crayon.selectionne .crayon-svg {
+  transform: translateY(-10px);
+  filter: drop-shadow(0 8px 10px rgba(34, 34, 59, 0.35));
+}
+
+.btn-crayon:active .crayon-svg {
+  transform: translateY(2px);
+}
+
+/* ---------- Boutons d'actions avec icônes SVG + labels courts ---------- */
+.btn-action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  background: var(--blanc);
+  border: 3px solid rgba(34, 34, 59, 0.25);
+  font-size: 0.9rem;
+  padding: 8px 6px;
+}
+
+.btn-action .icone { width: 26px; height: 26px; }
+
+.btn-action.selectionne {
+  background: #dbe9ff;
+  border-color: var(--btn-primaire);
+}
+
+.btn-gomme.selectionne {
+  background: #ffe9a8;
+  border-color: #b58900;
+  animation: none;
+}
+
+.btn-annuler.selectionne,
+.btn-annuler:disabled {
+  opacity: 0.5;
+}
+
+.btn-annuler:not(:disabled):active {
+  transform: translateY(4px);
+}
+
+/* ---------- 3 pastilles de taille ---------- */
+.tailles { display: flex; gap: 10px; align-items: flex-end; }
+
+.btn-taille {
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 4px;
+  font-size: 0.75rem;
+}
+
+.pastille {
+  display: inline-block;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: inset 0 -2px 3px rgba(0, 0, 0, 0.25), 0 1px 2px rgba(255, 255, 255, 0.6);
+}
+
+/* ---------- Calque confettis / étoiles CSS (jamais bloquant) ---------- */
+.calque-festif {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.confettis-piece {
+  position: absolute;
+  top: -12px;
+  width: 10px;
+  height: 10px;
+  opacity: 0;
+  animation: chute-confettis 1.6s ease-in forwards;
+}
+
+.confettis-piece.etoile {
+  width: 14px;
+  height: 14px;
+  background: none;
+}
+
+@keyframes chute-confettis {
+  0%   { opacity: 1; transform: translateY(-10px) rotate(0deg); }
+  100% { opacity: 0; transform: translateY(105vh) rotate(540deg); }
+}
+
+/* ---------- Bouton Aide compact ---------- */
+.btn-aide { width: 52px; height: 52px; }
+
+/* ---------- Responsive mobile < 768px ---------- */
+@media (max-width: 767px) {
+  .atelier {
+    flex-direction: column;
+    gap: 10px;
+    padding: 8px;
+  }
+
+  .zone-canvas { order: 1; }
+  .outils {
+    order: 2;
+    width: 100%;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    gap: 10px;
+    padding-bottom: 6px;
+    scrollbar-width: thin;
+  }
+
+  .outils > [role="group"] {
+    flex: 0 0 auto;
+    min-width: 240px;
+  }
+
+  /* Plumeau : rangée fluide scrollable, boutons >= 48px */
+  .palettes-boutons {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    gap: 2px;
+    padding: 4px 2px 8px;
+    scrollbar-width: thin;
+  }
+
+  .btn-crayon { min-width: 48px; min-height: 48px; flex: 0 0 auto; }
+
+  /* Actions : rangée fluide, boutons >= 48px */
+  .actions {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .btn-action { flex: 0 0 auto; min-width: 56px; min-height: 56px; }
+
+  /* Panneau « ? » plein écran, croix ✕ sticky en haut */
+  .panneau-aide {
+    padding: 0;
+    align-items: stretch;
+  }
+
+  .panneau-aide-contenu {
+    position: sticky;
+    top: 0;
+    width: 100%;
+    max-width: none;
+    max-height: 100dvh;
+    height: 100dvh;
+    border-radius: 0;
+  }
+
+  .btn-fermer-aide {
+    position: sticky;
+    top: 12px;
+    float: right;
+    margin-left: auto;
+  }
+}
