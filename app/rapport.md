@@ -1,6 +1,22 @@
-# Mimi Dessine v2 — Rapport
+# Mimi Dessine — Rapport
 
-## Objectif
+## Ajout « Mimi Dessine · v3 » au pied de page (gate-98293808451d4ab1b5c5fe505d004c34)
+
+### Résumé (≤ 10 lignes)
+1. Ajout de la ligne « Mimi Dessine · v3 » dans le `<footer>` existant de `app/index.html`.
+2. Le texte actuel du pied de page (« Fait avec 💛 … ») est conservé inchangé.
+3. Aucun second pied de page : toujours un seul `<footer>` (`role="contentinfo"`) dans le DOM.
+4. Évolution in place : seul `app/index.html` est modifié dans `app/` (hors rapport).
+5. Nouveau test autonome `tests/test_pied_v3.py` (5 tests pytest) : présence du pied de page, unicité de la balise `<footer>`/`role="contentinfo"`, présence de « Mimi Dessine · v3 », texte original intact, ordre du texte v3 après le texte original.
+6. Aucun fichier de tests existant supprimé ni modifié.
+7. Aucune référence à `inputs/` dans `app/` ou `tests/`.
+8. Aucun CDN / URL externe : aucune ressource additionnelle.
+9. pytest : 80 tests passent (dont les 5 nouveaux).
+10. Retour arrière : `git revert` du commit de l'étape (commit de départ = point de retour).
+
+---
+
+## v2 — Objectif
 
 Évoluer l'application `mimi-drawing` (v1) vers une v2 **rétrocompatible** qui :
 1. Rendre le message « Bravo ! » **non bloquant** (bandeau toast avec bouton fermer ≥ 48px, pas de modale, pas de verrou canvas), déclenché une seule fois par exercice, réinitialisé sur « Effacer tout » ou changement d'exercice.
