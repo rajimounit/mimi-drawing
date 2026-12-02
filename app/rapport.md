@@ -1,5 +1,21 @@
 # Mimi Dessine — Rapport
 
+## Effacer le dessin avec la touche Suppr (gate-59efb4103e3b4d04b90363625d655313)
+
+### Résumé (≤ 10 lignes)
+1. Ajout d'un écouteur `keydown` sur `document` dans `app/script.js` : la touche Suppr (`e.key === "Delete"`) appelle `effacerTout()`, la même fonction que le bouton « Effacer tout » (`btnEffacer`).
+2. Résultat observable identique au bouton : `clearRect` du canvas entier, reset de `dernierPoint`, réinitialisation du bandeau (`completAnnonce = false` + `masquerBandeau()`).
+3. Protection des champs de texte : si le focus est sur un `INPUT` ou `TEXTAREA`, la touche Suppr ne déclenche pas l'effacement.
+4. Aucune duplication de logique : le handler Suppr et le bouton partagent `effacerTout()` (API natives `addEventListener`/`keydown` uniquement).
+5. Évolution in place : seul `app/script.js` est modifié dans `app/` (hors rapport), aucun nouveau fichier versionné.
+6. Nouveau test autonome `tests/test_suppr_efface.py` (7 tests pytest) : écouteur `keydown` sur document, vérification de la touche `Delete`, appel de `effacerTout()`, protection INPUT/TEXTAREA, logique `clearRect` + reset bandeau, API natives.
+7. Aucun test existant supprimé ni modifié.
+8. Aucune référence à inputs/ dans app/ ou tests/ ; zéro CDN, zéro réseau.
+9. pytest : 87 tests passent (dont les 7 nouveaux) ; `node --check app/script.js` valide.
+10. Retour arrière : `git revert` du commit de l'étape (commit de départ = point de retour).
+
+---
+
 ## Ajout « Mimi Dessine · v3 » au pied de page (gate-98293808451d4ab1b5c5fe505d004c34)
 
 ### Résumé (≤ 10 lignes)

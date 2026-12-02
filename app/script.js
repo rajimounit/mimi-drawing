@@ -685,6 +685,15 @@
       if (e.key === "Escape" && !panneauAide.hidden) fermerAide();
     });
 
+    /* Touche Suppr (Delete) : effacer tout le dessin, comme le bouton Effacer tout */
+    document.addEventListener("keydown", function (e) {
+      if (e.key !== "Delete") return;
+      /* Ne pas effacer si l'utilisateur tape dans un champ de texte */
+      const cible = e.target;
+      if (cible && (cible.tagName === "INPUT" || cible.tagName === "TEXTAREA")) return;
+      effacerTout();
+    });
+
     window.addEventListener("resize", redimensionner);
     if (typeof ResizeObserver !== "undefined") {
       const ro = new ResizeObserver(function () { redimensionner(); });
