@@ -152,6 +152,22 @@ body {
   background: var(--couleur-5);
 }
 
+/* Compteur de traits (barre d'outils) */
+.compteur-traits {
+  margin-left: auto;
+  padding: 8px 18px;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  border: 3px solid var(--couleur-6);
+  border-radius: var(--rayon-bouton);
+  background: var(--blanc);
+  color: var(--btn-primaire);
+  font-size: 1.15rem;
+  font-weight: bold;
+  box-shadow: 0 3px 0 var(--ombre);
+}
+
 /* ---------- Mise en page principale ---------- */
 .atelier {
   display: flex;

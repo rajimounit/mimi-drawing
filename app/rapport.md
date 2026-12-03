@@ -1,5 +1,21 @@
 # Mimi Dessine — Rapport
 
+## Compteur de traits dans la barre d'outils (gate-d78cfa0b738445d2914c7b5f9c2d558d-a2)
+
+### Résumé (≤ 10 lignes)
+1. Ajout de `<span id="compteurTraits">Traits : 0</span>` dans la barre d'outils (`nav.barre-modes`), style dédié `.compteur-traits` (≥ 48px de haut) dans `app/styles.css`.
+2. `app/script.js` : variable `compteurTraits` (0) + `majCompteurTraits()` qui met à jour le texte ; incrémentation à chaque fin de trait (pointerup, lever du doigt), donc « Traits : 1 » puis « Traits : 2 ».
+3. `effacerTout()` remet `compteurTraits` à 0 et rafraîchit l'affichage (« Traits : 0 »).
+4. Note Mounir 1 — une seule histoire d'annulation chronologique : `effacerTout()` pousse un instantané dans la même pile `historique.pile` (15 max) que les traits ; « Annuler » défit toujours la dernière action (Effacer tout y est une étape comme un trait) et le compteur redescend d'un cran via `Math.max(0, compteurTraits - 1)` (jamais sous 0).
+5. Note Mounir 2 — un appui sans glisser dessine un point visible : `tracerPoint()` (disque plein, `ctx.arc` + `fill`, taille et couleur du pinceau) appelé par `tracerSegment` quand début == fin ; ce point compte pour un trait (« Traits : 1 »), sans aucun seuil de distance.
+6. Nouveau test autonome `tests/test_compteur_traits.py` (22 tests pytest) : présence/ID unique du span, texte initial « Traits : 0 », incrémentation au pointerup, remise à 0 sur Effacer tout, décrément plancher 0 sur Annuler, effacement annulable via la pile unique, point sans glisser, câblage JS↔HTML.
+7. Aucun test existant supprimé ni modifié ; aucune référence à inputs/ ; zéro CDN / zéro réseau ; `node --check app/script.js` valide.
+8. pytest : 109 tests passent (87 existants + 22 nouveaux).
+9. Évolution in place : seul `app/index.html`, `app/script.js`, `app/styles.css` modifiés (hors rapport), aucun doublon de fichiers.
+10. Retour arrière : `git revert` du commit de l'étape (commit de départ = point de retour).
+
+---
+
 ## Effacer le dessin avec la touche Suppr (gate-59efb4103e3b4d04b90363625d655313)
 
 ### Résumé (≤ 10 lignes)

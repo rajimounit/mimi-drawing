@@ -25,6 +25,8 @@
   const SEUIL_COMPLETION = 0.85;
   /* v3 : historique Undo — pile de snapshots, 15 traits max */
   const MAX_TRAITS_UNDO = 15;
+  /* Compteur de traits : nombre de traits/points visibles sur le canvas */
+  let compteurTraits = 0;
   const ENCOURAGEMENTS = [
     "Super ! Continue comme ça !",
     "Oh là là, quel beau trait !",
@@ -150,7 +152,24 @@
 
   let dernierPoint = null;
 
+  /* Dessine un point (disque plein de la taille et de la couleur du pinceau) */
+  function tracerPoint(x, y) {
+    ctxDessin.save();
+    ctxDessin.globalCompositeOperation = echelleCrayon();
+    ctxDessin.fillStyle = etat.couleur;
+    ctxDessin.beginPath();
+    ctxDessin.arc(x, y, etat.taille / 2, 0, Math.PI * 2);
+    ctxDessin.fill();
+    ctxDessin.restore();
+    dernierPoint = { x: x, y: y };
+  }
+
   function tracerSegment(x0, y0, x1, y1) {
+    /* Sans glisser (même début et fin) : dessine un point plein, visible */
+    if (x0 === x1 && y0 === y1) {
+      tracerPoint(x0, y0);
+      return;
+    }
     ctxDessin.save();
     ctxDessin.globalCompositeOperation = echelleCrayon();
     ctxDessin.strokeStyle = etat.couleur;
@@ -173,10 +192,10 @@
     event.preventDefault();
     canvasDessin.setPointerCapture(event.pointerId);
     etat.enCours = true;
-    /* Snapshot AVANT le nouveau trait (pour Undo) */
+    /* Instantané AVANT le nouveau trait (pour l'annulation chronologique) */
     pousserInstantane();
     const p = positionPointeur(event);
-    tracerSegment(p.x, p.y, p.x, p.y);
+    dernierPoint = { x: p.x, y: p.y };
   }
 
   function continuerDessin(event) {
@@ -190,13 +209,29 @@
     if (!etat.enCours) return;
     etat.enCours = false;
     try { canvasDessin.releasePointerCapture(event.pointerId); } catch (_e) {}
+    /* Fin de trait (lever du doigt) : c'est un trait ou un point terminé.
+     Aucun seuil de distance : tout appui suivi d'un relâchement compte. */
+    compteurTraits++;
+    majCompteurTraits();
     verifierCompletion();
   }
 
-  /* ================= UNDO / ENREGISTRER (v3) =================
-     Historique de 15 traits : pile de snapshots (dataURL) du canvas.
-     Avant chaque nouveau trait, on sauvegarde l'état ; « Annuler »
-     restaure le dernier snapshot (l'ancien au-delà de 15 est écarté). */
+  /* ================= COMPTEUR DE TRAITS =================
+     Le compteur égale toujours le nombre de traits et de points visibles.
+     Incrémenté à chaque fin de trait (pointerup), remis à 0 par
+     « Effacer tout », décrémenté (min 0) par « Annuler ». */
+
+  const compteurEl = document.getElementById("compteurTraits");
+
+  function majCompteurTraits() {
+    compteurEl.textContent = "Traits : " + compteurTraits;
+  }
+
+  /* ================= UNDO / ENREGISTRER (v3 + annulation chronologique) =================
+     Une seule histoire d'annulation, dans l'ordre chronologique :
+     chaque action (trait, point, Effacer tout) pousse un instantané du
+     canvas AVANT l'action. « Annuler » restaure toujours l'action la
+     plus récente (Effacer tout y est une étape comme un trait). */
 
   const historique = { pile: [], max: MAX_TRAITS_UNDO };
 
@@ -206,7 +241,7 @@
 
   function pousserInstantane() {
     historique.pile.push(instantaneCanvas());
-    /* Au-delà de 15 traits, l'ancien est écarté */
+    /* Au-delà de 15 actions, l'ancienne est écartée */
     while (historique.pile.length > historique.max) {
       historique.pile.shift();
     }
@@ -221,6 +256,10 @@
       ctxDessin.clearRect(0, 0, canvasDessin.width, canvasDessin.height);
       ctxDessin.drawImage(img, 0, 0);
       dernierPoint = null;
+      /* L'action annulée retirait un trait, un point ou un Effacer tout :
+         le compteur redescend d'un cran et ne descend jamais sous 0. */
+      compteurTraits = Math.max(0, compteurTraits - 1);
+      majCompteurTraits();
       majBoutonAnnuler();
     };
     img.src = instantane;
@@ -240,13 +279,20 @@
     lien.remove();
   }
 
-  /* ---------------- Effacer tout ---------------- */
+  /* ---------------- Effacer tout ----------------
+     Effacer tout est une action comme un trait dans l'histoire
+     chronologique : un instantané est poussé AVANT l'effacement, si
+     bien qu'« Annuler » peut ramener le dessin effacé. */
   function effacerTout() {
+    /* Snapshot AVANT l'effacement (pour l'annulation chronologique) */
+    pousserInstantane();
     ctxDessin.save();
     ctxDessin.setTransform(1, 0, 0, 1, 0, 0);
     ctxDessin.clearRect(0, 0, canvasDessin.width, canvasDessin.height);
     ctxDessin.restore();
     dernierPoint = null;
+    compteurTraits = 0;
+    majCompteurTraits();
     /* Reset du bandeau (réinitialisation) */
     etat.completAnnonce = false;
     masquerBandeau();
@@ -708,6 +754,7 @@
     choisirTaille(TAILLES.moyen);
     majBoutonGomme();
     majBoutonAnnuler();
+    majCompteurTraits();
     connecterEvenements();
     redimensionner();
   }

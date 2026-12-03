@@ -33,6 +33,8 @@
     <button type="button" class="btn-aide" id="btn-aide" aria-label="Aide et sources" title="Aide &amp; Sources">
       ?
     </button>
+    <!-- Compteur de traits -->
+    <span id="compteurTraits" class="compteur-traits" role="status" aria-live="polite">Traits : 0</span>
   </nav>
 
   <main class="atelier" role="main">
@@ -99,7 +101,7 @@
         <button type="button" class="btn-action btn-effacer" id="btn-effacer" aria-label="Effacer tout le dessin">
           🗑️ Effacer tout
         </button>
-        <button type="button" class="btn-action btn-annuler" id="btn-annuler" aria-label="Annuler le dernier trait" title="Annuler (15 derniers traits)" disabled>
+        <button type="button" class="btn-action btn-annuler" id="btn-annuler" aria-label="Annuler la dernière action" title="Annuler (15 dernières actions)" disabled>
           ↩️ Annuler
         </button>
         <button type="button" class="btn-action btn-enregistrer" id="btn-enregistrer" aria-label="Enregistrer le dessin en PNG" title="Télécharger le dessin en PNG">
@@ -143,6 +145,9 @@
 
       <h3>🧒 7 ans (schématique)</h3>
       <p>4 modèles détaillés en 5-6 étapes (Fusée, Chat détaillé, Château, Papillon) avec repères de proportions et ligne de base.</p>
+
+      <h3>🔢 Le compteur de traits</h3>
+      <p>Le compteur « Traits : N » indique le nombre de traits et de points visibles sur le tableau. Un appui simple sans glisser dessine un point et compte pour un trait. « Effacer tout » remet le compteur à 0 et « Annuler » retire la dernière action (un trait, un point, ou un Effacer tout).</p>
 
       <h3>📚 Fondements pédagogiques</h3>
       <ul class="aide-liste">
